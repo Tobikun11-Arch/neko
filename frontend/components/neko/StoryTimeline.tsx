@@ -86,7 +86,29 @@ export function StoryTimeline({story}: {story: Story}) {
 
       // other ScrollTriggers (the walking cat) must account for the pinned space
       ScrollTrigger.refresh();
-      cleanup = () => mm.revert();
+
+      // Content above the story changes height after load (the animal grid loads its data and
+      // photos, "Show all" adds rows). The pin's start is measured once, so without a refresh it
+      // fires too early and the pinned journal covers the animals. Re-measure when the page grows.
+      let lastHeight = document.documentElement.scrollHeight;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const resizeObserver = new ResizeObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const height = document.documentElement.scrollHeight;
+          if (Math.abs(height - lastHeight) < 2) return;
+          ScrollTrigger.refresh();
+          // the refresh itself resizes the pin spacer; take the settled height so it doesn't loop
+          lastHeight = document.documentElement.scrollHeight;
+        }, 150);
+      });
+      resizeObserver.observe(document.body);
+
+      cleanup = () => {
+        clearTimeout(timer);
+        resizeObserver.disconnect();
+        mm.revert();
+      };
     })();
 
     return () => {

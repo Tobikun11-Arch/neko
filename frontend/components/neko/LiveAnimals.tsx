@@ -11,10 +11,25 @@ import {cn} from '@/lib/utils';
 const TILTS = [-1.6, 1.2, -0.6, 1.8, -1.2, 0.8, -1.8, 1.4];
 
 /** Live animal list on the homepage (from /api/animals) */
+/** Two rows of the grid at each width: 2 columns on phones, 3 from md, 4 from lg */
+const ROWS_OF = {sm: 4, md: 6, lg: 8};
+
+/** Hides a card that would fall past the second row at the current width */
+function beyondTwoRows(i: number) {
+  if (i >= ROWS_OF.lg) return 'hidden';
+  if (i >= ROWS_OF.md) return 'hidden lg:block';
+  if (i >= ROWS_OF.sm) return 'hidden md:block';
+  return undefined;
+}
+
 export function LiveAnimalBoard() {
   const {data, isLoading, error} = usePublicAnimals();
   const [filter, setFilter] = useState<'all' | 'cat' | 'dog'>('all');
-  const animals = (data ?? []).filter(a => filter === 'all' || a.type === filter);
+  const [expanded, setExpanded] = useState(false);
+  // ready-for-adoption first, so the two visible rows are animals people can apply for
+  const animals = (data ?? [])
+    .filter(a => filter === 'all' || a.type === filter)
+    .sort((a, b) => Number(b.status === 'available') - Number(a.status === 'available'));
 
   return (
     <>
@@ -24,7 +39,10 @@ export function LiveAnimalBoard() {
             key={f}
             type="button"
             aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
+            onClick={() => {
+              setFilter(f);
+              setExpanded(false);
+            }}
             className={cn(
               'rounded-full border px-4 py-1.5 text-[15px] transition-colors',
               filter === f ? 'border-ink bg-ink text-paper' : 'border-ink/20 text-ink-soft hover:border-ink/50 hover:text-ink'
@@ -52,15 +70,31 @@ export function LiveAnimalBoard() {
           {filter === 'all' ? 'Everyone has found a home. Check back soon.' : `No ${filter}s right now.`}
         </p>
       ) : (
-        <ul className="mt-12 grid grid-cols-2 gap-x-5 gap-y-12 sm:gap-x-8 md:grid-cols-3 lg:grid-cols-4">
-          {animals.map((a, i) => (
-            <li key={a.id}>
-              <Link href={`/animals/${a.id}`} className="group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember">
-                <AnimalPolaroid animal={a} tilt={TILTS[i % TILTS.length]} />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="mt-12 grid grid-cols-2 gap-x-5 gap-y-12 sm:gap-x-8 md:grid-cols-3 lg:grid-cols-4">
+            {animals.map((a, i) => (
+              <li key={a.id} className={expanded ? undefined : beyondTwoRows(i)}>
+                <Link href={`/animals/${a.id}`} className="group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember">
+                  <AnimalPolaroid animal={a} tilt={TILTS[i % TILTS.length]} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {!expanded && animals.length > ROWS_OF.sm ? (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className={cn(
+                'mt-12 rounded-full border border-ink/20 px-5 py-2.5 text-[15px] font-semibold transition-colors hover:border-ink/50',
+                // only show the button at widths where some animals are actually hidden
+                animals.length <= ROWS_OF.md && 'md:hidden',
+                animals.length > ROWS_OF.md && animals.length <= ROWS_OF.lg && 'lg:hidden'
+              )}
+            >
+              Show all {animals.length} {filter === 'cat' ? 'cats' : filter === 'dog' ? 'dogs' : 'animals'}
+            </button>
+          ) : null}
+        </>
       )}
     </>
   );
