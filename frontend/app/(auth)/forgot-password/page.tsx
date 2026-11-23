@@ -1,13 +1,18 @@
 'use client';
+
 import {useState} from 'react';
-import Link from 'next/link';
-import {ArrowLeft, Send} from 'lucide-react';
-import {Button} from '@/components/ui/button';
-import {Input} from '@/components/ui/input';
-import {Label} from '@/components/ui/label';
 import {useRouter} from 'next/navigation';
+import {sendPasswordResetCode} from '@/lib/api/authApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
-import { sendPasswordResetCode } from '@/lib/api/authApi';
+import {
+  AuthButton,
+  AuthField,
+  AuthFooter,
+  AuthHeading,
+  AuthInput,
+  AuthLink,
+  AuthMessage
+} from '@/components/auth/AuthUI';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -22,7 +27,7 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      await sendPasswordResetCode({email: email.trim()}); 
+      await sendPasswordResetCode({email: email.trim()});
       router.push(`/verify-email?email=${encodeURIComponent(email.trim())}&mode=reset`);
     } catch (error) {
       setErrorMessage(
@@ -34,54 +39,39 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <Link
-        href="/sign-in"
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <ArrowLeft size={16} />
-        Back to sign in
-      </Link>
+    <div className="space-y-8">
+      <AuthHeading title="Forgot your password?">
+        Enter the email on your Pet Guardian account and we&apos;ll send a 6-digit code to reset
+        it.
+      </AuthHeading>
 
-      <div className="space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight text-foreground">
-          Forgot password?
-        </h2>
-        <p className="text-muted-foreground">
-          Enter your email and we&apos;ll send you a 6-digit code to reset your password.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <AuthField id="email" label="Email">
+          <AuthInput
             id="email"
             type="email"
+            autoComplete="email"
             placeholder="you@example.com"
             value={email}
             onChange={e => setEmail(e.target.value)}
             disabled={isSubmitting}
             required
           />
-        </div>
+        </AuthField>
 
-        <Button
-          type="submit"
-          className="w-full bg-black"
-          size="lg"
-          disabled={isSubmitting}
-        >
-          <Send size={18} />
-          {isSubmitting ? 'Sending...' : 'Send Code'}
-        </Button>
+        {errorMessage ? <AuthMessage tone="error">{errorMessage}</AuthMessage> : null}
 
-        {errorMessage && (
-          <div className="rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive">
-            {errorMessage}
-          </div>
-        )}
+        <AuthButton type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Sending code…' : 'Send code'}
+        </AuthButton>
       </form>
+
+      <AuthFooter>
+        Remembered it? <AuthLink href="/sign-in">Log in</AuthLink>
+      </AuthFooter>
+      <p className="text-center text-[13px] text-ink-soft">
+        Shelter staff: ask your Super Admin to reset your password.
+      </p>
     </div>
   );
 }

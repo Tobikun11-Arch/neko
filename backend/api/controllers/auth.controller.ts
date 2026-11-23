@@ -31,12 +31,8 @@ export const authController = {
         throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
       }
 
-      res.status(200).json({
-        user: {
-          id: req.auth.userId,
-          type: req.auth.type
-        }
-      });
+      const user = await authService.getMe(req.auth.userId, req.auth.type);
+      res.status(200).json({user});
     } catch (error) {
       next(error);
     }
@@ -71,7 +67,7 @@ export const authController = {
 
   async login(req: Request, res: Response, next: NextFunction) {
     try {
-      const {accessToken, refreshToken, user, userType} =
+      const {accessToken, refreshToken, user, userType, role} =
         await authService.login(
           req.body.email,
           req.body.password,
@@ -93,7 +89,8 @@ export const authController = {
         user: {
           id: user._id.toString(),
           email: user.email,
-          type: userType
+          type: userType,
+          role
         }
       });
     } catch (error) {

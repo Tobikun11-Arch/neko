@@ -2,16 +2,22 @@
 
 import {useState} from 'react';
 import Link from 'next/link';
-import {Eye, EyeOff, LogIn} from 'lucide-react';
-import {Button} from '@/components/ui/button';
-import {Input} from '@/components/ui/input';
-import {Label} from '@/components/ui/label';
 import {useRouter} from 'next/navigation';
 import {login} from '@/lib/api/authApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import {getDashboardPath} from '@/lib/auth/redirects';
+import {
+  AuthButton,
+  AuthField,
+  AuthFooter,
+  AuthHeading,
+  AuthInput,
+  AuthLink,
+  AuthMessage,
+  PasswordInput
+} from '@/components/auth/AuthUI';
 
 export default function SignInPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,14 +36,8 @@ export default function SignInPage() {
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      const users = await login({email, password});
-      if (users.user.type === 'admin') {
-        router.push('/admin/dashboard');
-      } else if (users.user.type === 'user') {
-        router.push('/dashboard');
-      } else {
-        router.push('/dashboard');
-      }
+      const result = await login({email, password});
+      router.push(getDashboardPath(result.user.type));
     } catch (error) {
       setErrorMessage(getFriendlyErrorMessage(error, 'Failed to sign in'));
     } finally {
@@ -46,87 +46,57 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight text-foreground">
-          Welcome back
-        </h2>
-        <p className="text-muted-foreground">
-          Sign in to your account to continue
-        </p>
-      </div>
+    <div className="space-y-8">
+      <AuthHeading title="Welcome back">
+        Pet Guardians and shelter staff both log in here.
+      </AuthHeading>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email or Phone Number</Label>
-          <Input
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <AuthField id="email" label="Email">
+          <AuthInput
             id="email"
             type="text"
-            placeholder="you@example.com or 09xxxxxxxxx"
+            autoComplete="username"
+            placeholder="you@example.com"
             value={email}
             onChange={e => setEmail(e.target.value)}
             disabled={isSubmitting}
             required
           />
-        </div>
+        </AuthField>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
+        <AuthField
+          id="password"
+          label="Password"
+          aside={
             <Link
               href="/forgot-password"
-              className="text-sm text-primary hover:underline font-medium"
+              className="text-[14px] text-ink-soft underline-offset-4 hover:text-ember hover:underline"
             >
               Forgot password?
             </Link>
-          </div>
-          <div className="relative">
-            <Input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              placeholder="••••••••"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              disabled={isSubmitting}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              disabled={isSubmitting}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-        </div>
-
-        <Button
-          type="submit"
-          className="w-full bg-black"
-          size="lg"
-          disabled={isSubmitting}
+          }
         >
-          <LogIn size={18} />
-          {isSubmitting ? 'Signing in...' : 'Sign In'}
-        </Button>
+          <PasswordInput
+            id="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            disabled={isSubmitting}
+            required
+          />
+        </AuthField>
 
-        {errorMessage && (
-          <div className="rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive">
-            {errorMessage}
-          </div>
-        )}
+        {errorMessage ? <AuthMessage tone="error">{errorMessage}</AuthMessage> : null}
+
+        <AuthButton type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Logging in…' : 'Log in'}
+        </AuthButton>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{' '}
-        <Link
-          href="/sign-up"
-          className="text-black font-semibold hover:underline"
-        >
-          Sign up
-        </Link>
-      </p>
+      <AuthFooter>
+        Want to adopt? <AuthLink href="/sign-up">Become a Pet Guardian</AuthLink>
+      </AuthFooter>
     </div>
   );
 }

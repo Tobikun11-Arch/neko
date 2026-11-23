@@ -67,6 +67,12 @@ export function getFriendlyErrorMessage(
         return 'User not found.';
       case 'ACCOUNT_EXISTS':
         return 'An account already exists with this information.';
+      case 'ACCOUNT_DISABLED':
+        return 'This account has been deactivated. Please contact your Super Admin.';
+      case 'CANNOT_MODIFY_ACCOUNT':
+        return 'This account cannot be changed here.';
+      case 'FORBIDDEN':
+        return 'You do not have access to do this.';
       case 'RATE_LIMIT_EXCEEDED':
         return 'Too many requests. Please wait a moment and try again.';
       case 'NETWORK_ERROR':

@@ -4,10 +4,12 @@ import {env} from '../config/env';
 import {ApiError} from '../utils/error';
 import {ACCESS_TOKEN_COOKIE} from '../constants/cookies';
 import {ErrorCodes} from '../constants/errorCodes';
+import {AccountType, Role} from '../constants/roles';
 
 export type JwtPayload = {
   userId: string;
-  type?: 'user' | 'admin';
+  type?: AccountType;
+  role?: Role;
 };
 
 declare global {
@@ -56,4 +58,19 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
   }
 
   return next();
+}
+
+/** Use after requireAuth. Allows only the listed roles, e.g. requireRole('super_admin'). */
+export function requireRole(...roles: Role[]) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.auth) {
+      return next(new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated'));
+    }
+
+    if (!req.auth.role || !roles.includes(req.auth.role)) {
+      return next(new ApiError(403, ErrorCodes.FORBIDDEN, 'You do not have access to this'));
+    }
+
+    return next();
+  };
 }

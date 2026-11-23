@@ -6,6 +6,7 @@ import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {getDashboardPath} from '@/lib/auth/redirects';
 import {isAuthError} from '@/lib/api/isAuthError';
 import Loading from '../loading';
+import {ChangeTemporaryPassword} from '@/components/admin/ChangeTemporaryPassword';
 
 export default function AdminLayout({
   children
@@ -34,6 +35,9 @@ export default function AdminLayout({
   }, [data, isSignedOut, isSuccess, router]);
 
   if (isLoading || isFetching || isError || isRedirecting) return <Loading />;
+
+  // New Admin/Staff accounts must replace the Super Admin's temporary password first
+  if (data?.user.mustChangePassword) return <ChangeTemporaryPassword user={data.user} />;
 
   return <>{children}</>;
 }

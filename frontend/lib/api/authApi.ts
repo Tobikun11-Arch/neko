@@ -13,20 +13,36 @@ type RegisterResponse = {
   email: string;
 };
 
+/** `user` = Pet Guardian account, `admin` = shelter account (Super Admin, Admin, Staff) */
+export type AccountType = 'admin' | 'user';
+export type Role = 'super_admin' | 'admin' | 'staff' | 'pet_guardian';
+export type Department = 'rescue' | 'veterinary' | 'adoption' | 'donations';
+
+export type MeUser = {
+  id: string;
+  type: AccountType;
+  role: Role;
+  firstName: string;
+  lastName: string;
+  email: string;
+  /** Only staff have a department */
+  department: Department | null;
+  /** Accounts created by the Super Admin must replace their temporary password */
+  mustChangePassword: boolean;
+};
+
 type LoginResponse = {
   user: {
     id: string;
     email: string;
-    type: 'admin' | 'user';
+    type: AccountType;
+    role: Role;
   };
 };
 type LogoutResponse = {message: string};
 
 type MeResponse = {
-  user: {
-    id: string;
-    type: 'admin' | 'user';
-  };
+  user: MeUser;
 };
 
 export async function registerCustomer(data: RegisterRequest) {

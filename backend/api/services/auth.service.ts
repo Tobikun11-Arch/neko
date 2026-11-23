@@ -10,6 +10,26 @@ import {emailService} from './email.service';
 import {ErrorCodes} from '../constants/errorCodes';
 import {verificationCodeEmailTemplate} from '../templates/verificationCodeEmail';
 import {resetPasswordEmailTemplate} from '../templates/resetPasswordEmail';
+import {AccountType, Role} from '../constants/roles';
+import {AdminDocument} from '../models/Admin.model';
+import {UserDocument} from '../models/User.model';
+
+type Account = UserDocument | AdminDocument;
+
+/** Pet Guardians come from `users`; shelter accounts carry their own role. */
+function roleOf(type: AccountType, account: Account): Role {
+  return type === 'admin' ? (account as AdminDocument).role : 'pet_guardian';
+}
+
+function assertActive(type: AccountType, account: Account) {
+  if (type === 'admin' && (account as AdminDocument).isActive === false) {
+    throw new ApiError(
+      403,
+      ErrorCodes.ACCOUNT_DISABLED,
+      'This account has been deactivated'
+    );
+  }
+}
 
 function generateVerificationCode() {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -36,8 +56,8 @@ type SessionMeta = {
   userAgent?: string | null;
 };
 
-function signAccessToken(userId: string, type: 'user' | 'admin') {
-  return jwt.sign({userId, type}, env.JWT_SECRET, {
+function signAccessToken(userId: string, type: AccountType, role: Role) {
+  return jwt.sign({userId, type, role}, env.JWT_SECRET, {
     expiresIn: ACCESS_TOKEN_TTL
   });
 }
@@ -54,8 +74,8 @@ function signRefreshToken(
 }
 
 async function createSessionAndIssueTokens(
-  account: {id: string},
-  type: 'user' | 'admin',
+  account: {id: string; role: Role},
+  type: AccountType,
   opts: {familyId?: string; meta?: SessionMeta} = {}
 ) {
   const jti = randomUUID();
@@ -72,7 +92,7 @@ async function createSessionAndIssueTokens(
   });
 
   return {
-    accessToken: signAccessToken(account.id, type),
+    accessToken: signAccessToken(account.id, type, account.role),
     refreshToken: signRefreshToken(account.id, type, jti, familyId)
   };
 }
@@ -89,11 +109,14 @@ export const authService = {
     password: string;
     username: string;
   }) {
-    const [existingEmail] = await Promise.all([
-      userRepository.findByEmail(data.email)
+    // Sign-up is for Pet Guardians only. An email that belongs to a shelter
+    // account can't be reused, so one email always means one login.
+    const [existingEmail, existingStaff] = await Promise.all([
+      userRepository.findByEmail(data.email),
+      adminRepository.findByEmail(data.email)
     ]);
 
-    if (existingEmail) {
+    if (existingEmail || existingStaff) {
           throw new ApiError(409, ErrorCodes.EMAIL_EXISTS, 'Email already exists');
     }
 
@@ -333,13 +356,17 @@ export const authService = {
       );
     }
 
+    // checked after the password so a wrong password can't reveal the account exists
+    assertActive(userType, account);
+
+    const role = roleOf(userType, account);
     const {accessToken, refreshToken} = await createSessionAndIssueTokens(
-      {id: account.id},
+      {id: account.id, role},
       userType,
       {meta}
     );
 
-    return {accessToken, refreshToken, user: account, userType};
+    return {accessToken, refreshToken, user: account, userType, role};
   },
 
   async refreshAccessToken(refreshToken: string, meta: SessionMeta = {}) {
@@ -370,8 +397,16 @@ export const authService = {
       throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
     }
 
+    // deactivated shelter accounts lose their session on the next refresh
+    if (payload.type === 'admin' && (account as AdminDocument).isActive === false) {
+      throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
+    }
+
+    // role is read fresh from the database, so role changes apply on refresh
+    const sessionAccount = {id: account.id, role: roleOf(payload.type, account)};
+
     if (!payload.jti) {
-      return createSessionAndIssueTokens({id: account.id}, payload.type, {
+      return createSessionAndIssueTokens(sessionAccount, payload.type, {
         meta
       });
     }
@@ -388,7 +423,7 @@ export const authService = {
         throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
       }
 
-      return createSessionAndIssueTokens({id: account.id}, payload.type, {
+      return createSessionAndIssueTokens(sessionAccount, payload.type, {
         familyId: session.familyId,
         meta
       });
@@ -415,7 +450,7 @@ export const authService = {
         throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Invalid token');
       }
 
-      return createSessionAndIssueTokens({id: account.id}, payload.type, {
+      return createSessionAndIssueTokens(sessionAccount, payload.type, {
         familyId: current.familyId,
         meta
       });
@@ -432,7 +467,7 @@ export const authService = {
     });
 
     return {
-      accessToken: signAccessToken(account.id, payload.type),
+      accessToken: signAccessToken(account.id, payload.type, sessionAccount.role),
       refreshToken: signRefreshToken(
         account.id,
         payload.type,
@@ -456,5 +491,31 @@ export const authService = {
         await refreshSessionRepository.revokeFamily(session.familyId);
       }
     } catch {}
+  },
+
+  /** Profile for the signed-in account (used by GET /auth/me) */
+  async getMe(userId: string, type: AccountType) {
+    const account = await (type === 'user'
+      ? userRepository.findById(userId)
+      : adminRepository.findById(userId));
+
+    if (!account) {
+      throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated');
+    }
+
+    assertActive(type, account);
+
+    const staff = type === 'admin' ? (account as AdminDocument) : null;
+
+    return {
+      id: account.id as string,
+      type,
+      role: roleOf(type, account),
+      firstName: account.firstName,
+      lastName: account.lastName,
+      email: account.email,
+      department: staff?.department ?? null,
+      mustChangePassword: staff?.mustChangePassword ?? false
+    };
   }
 };

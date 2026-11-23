@@ -24,5 +24,12 @@ export const refreshSessionRepository = {
     RefreshSessionModel.updateMany(
       {familyId, revokedAt: null},
       {revokedAt: new Date()}
+    ).exec(),
+
+  /** Log an account out everywhere (used when it is deactivated or its password is reset) */
+  revokeAllForUser: (userId: string) =>
+    RefreshSessionModel.updateMany(
+      {userId, revokedAt: null},
+      {revokedAt: new Date()}
     ).exec()
 };

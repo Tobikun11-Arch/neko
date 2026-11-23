@@ -1,17 +1,21 @@
 'use client';
 
 import {useState} from 'react';
-import Link from 'next/link';
-import {Eye, EyeOff, UserPlus} from 'lucide-react';
-import {Button} from '@/components/ui/button';
-import {Input} from '@/components/ui/input';
-import {Label} from '@/components/ui/label';
 import {useRouter} from 'next/navigation';
 import {registerCustomer} from '@/lib/api/authApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
+import {
+  AuthButton,
+  AuthField,
+  AuthFooter,
+  AuthHeading,
+  AuthInput,
+  AuthLink,
+  AuthMessage,
+  PasswordInput
+} from '@/components/auth/AuthUI';
 
 export default function SignUpPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
@@ -39,151 +43,113 @@ export default function SignUpPage() {
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      await registerCustomer({
-        firstName,
-        lastName,
-        username,
-        email,
-        password,
-      });
+      await registerCustomer({firstName, lastName, username, email, password});
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error) {
       setErrorMessage(
-        getFriendlyErrorMessage(
-          error,
-          'Unable to create your account. Please try again.'
-        )
+        getFriendlyErrorMessage(error, 'Unable to create your account. Please try again.')
       );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight text-foreground">
-          Create an account
-        </h2>
-        <p className="text-muted-foreground">
-          Your app highlights 
-        </p>
-      </div>
+  return (
+    <div className="space-y-8">
+      <AuthHeading title="Become a Pet Guardian">
+        Create an account to apply for adoption. After signing up you&apos;ll upload a valid ID so
+        we can verify you.
+      </AuthHeading>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="firstName">First Name</Label>
-          <Input
-            id="firstName"
-            type="text"
-            placeholder="Juan"
-            value={firstName}
-            onChange={e => setFirstName(e.target.value)}
-            disabled={isSubmitting}
-            required
-          />
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <AuthField id="firstName" label="First name">
+            <AuthInput
+              id="firstName"
+              autoComplete="given-name"
+              placeholder="Juan"
+              value={firstName}
+              onChange={e => setFirstName(e.target.value)}
+              disabled={isSubmitting}
+              required
+            />
+          </AuthField>
+          <AuthField id="lastName" label="Last name">
+            <AuthInput
+              id="lastName"
+              autoComplete="family-name"
+              placeholder="Dela Cruz"
+              value={lastName}
+              onChange={e => setLastName(e.target.value)}
+              disabled={isSubmitting}
+              required
+            />
+          </AuthField>
         </div>
 
-          <div className="space-y-2">
-          <Label htmlFor="lastName">Last Name</Label>
-          <Input
-            id="lastName"
-            type="text"
-            placeholder="Dela Cruz"
-            value={lastName}
-            onChange={e => setLastName(e.target.value)}
-            disabled={isSubmitting}
-            required
-          />
-        </div>
-
-         <div className="space-y-2">
-          <Label htmlFor="username">Username</Label>
-          <Input
+        <AuthField id="username" label="Username">
+          <AuthInput
             id="username"
-            type="text"
-            placeholder="user@123"
+            autoComplete="username"
+            placeholder="juandc"
             value={username}
             onChange={e => setUsername(e.target.value)}
             disabled={isSubmitting}
             required
           />
-        </div>
+        </AuthField>
 
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
+        <AuthField id="email" label="Email" hint="We'll send a 6-digit code to confirm it.">
+          <AuthInput
             id="email"
             type="email"
+            autoComplete="email"
             placeholder="you@example.com"
             value={email}
             onChange={e => setEmail(e.target.value)}
             disabled={isSubmitting}
             required
           />
-        </div>
+        </AuthField>
 
-        <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
-          <div className="relative">
-            <Input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              placeholder="••••••••"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              disabled={isSubmitting}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              disabled={isSubmitting}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-        </div>
+        <AuthField
+          id="password"
+          label="Password"
+          hint="8+ characters with an uppercase letter, a number and a symbol."
+        >
+          <PasswordInput
+            id="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            disabled={isSubmitting}
+            required
+          />
+        </AuthField>
 
-        <div className="space-y-2">
-          <Label htmlFor="confirmPassword">Confirm Password</Label>
-          <Input
+        <AuthField id="confirmPassword" label="Confirm password">
+          <PasswordInput
             id="confirmPassword"
-            placeholder="••••••••"
-            type="password"
+            autoComplete="new-password"
             value={confirmPassword}
             onChange={e => setConfirmPassword(e.target.value)}
             disabled={isSubmitting}
             required
           />
-        </div>
+        </AuthField>
 
-        <Button
-          type="submit"
-          className="w-full bg-black"
-          size="lg"
-          disabled={isSubmitting}
-        >
-          <UserPlus size={18} />
-          {isSubmitting ? 'Creating account...' : 'Create Account'}
-        </Button>
+        {errorMessage ? <AuthMessage tone="error">{errorMessage}</AuthMessage> : null}
 
-        {errorMessage && (
-          <div className="rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive">
-            {errorMessage}
-          </div>
-        )}
+        <AuthButton type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Creating account…' : 'Create account'}
+        </AuthButton>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{' '}
-        <Link
-          href="/sign-in"
-          className="text-black font-semibold hover:underline"
-        >
-          Sign in
-        </Link>
+      <AuthFooter>
+        Already have an account? <AuthLink href="/sign-in">Log in</AuthLink>
+      </AuthFooter>
+      <p className="text-center text-[13px] text-ink-soft">
+        Shelter staff don&apos;t sign up here. Your Super Admin creates your account.
       </p>
     </div>
   );
