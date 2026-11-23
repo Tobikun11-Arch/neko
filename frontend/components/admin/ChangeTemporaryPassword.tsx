@@ -9,6 +9,7 @@ import {changePassword, type MeUser} from '@/lib/api/authApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {meQueryKey} from '@/lib/hooks/auth/useMeQuery';
 import {NekoLogo} from '@/components/neko/Logo';
+import {PasswordChecklist, isPasswordValid} from '@/components/auth/PasswordChecklist';
 
 /**
  * Shown instead of the dashboard when a shelter account still has the
@@ -26,6 +27,10 @@ export function ChangeTemporaryPassword({user}: {user: MeUser}) {
     e.preventDefault();
     if (saving) return;
 
+    if (!isPasswordValid(newPassword)) {
+      setError("Your new password doesn't meet all the requirements yet.");
+      return;
+    }
     if (newPassword !== confirmPassword) {
       setError('The new passwords do not match.');
       return;
@@ -77,14 +82,12 @@ export function ChangeTemporaryPassword({user}: {user: MeUser}) {
               id="new"
               type="password"
               autoComplete="new-password"
+              aria-describedby="password-rules"
               value={newPassword}
               onChange={e => setNewPassword(e.target.value)}
               required
             />
-            <p className="text-xs text-ink-soft">
-              At least 8 characters with an uppercase letter, a lowercase letter, a number and a
-              symbol.
-            </p>
+            <PasswordChecklist id="password-rules" password={newPassword} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="confirm">Confirm new password</Label>

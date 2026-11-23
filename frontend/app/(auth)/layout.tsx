@@ -31,7 +31,7 @@ const AuthLayout = ({children}: AuthLayoutProps) => {
   return (
     <div className="flex min-h-screen bg-paper font-body text-ink">
       {/* Left: the shelter journal */}
-      <aside className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-cream px-12 py-10 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[46%] shrink-0 flex-col justify-between overflow-hidden bg-cream px-12 py-10 lg:flex">
         <Link href="/" aria-label="Back to Neko home" className="w-fit">
           <NekoLogo />
         </Link>
@@ -43,7 +43,7 @@ const AuthLayout = ({children}: AuthLayoutProps) => {
             caption={`${kape.name} · ${kape.note}`}
             tilt={-4}
             sizes="260px"
-            className="absolute top-0 left-0 w-[64%]"
+            className="absolute top-0 left-0 z-10 w-[58%]"
           />
           <Polaroid
             src={bulak.photo}
@@ -51,7 +51,7 @@ const AuthLayout = ({children}: AuthLayoutProps) => {
             caption={`${bulak.name} · ${bulak.note}`}
             tilt={3}
             sizes="260px"
-            className="absolute right-0 bottom-0 w-[60%]"
+            className="absolute right-0 bottom-0 w-[56%]"
           />
         </div>
 

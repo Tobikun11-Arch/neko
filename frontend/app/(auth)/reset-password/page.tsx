@@ -13,6 +13,7 @@ import {
   AuthMessage,
   PasswordInput
 } from '@/components/auth/AuthUI';
+import {PasswordChecklist, isPasswordValid} from '@/components/auth/PasswordChecklist';
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState('');
@@ -29,8 +30,8 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     if (isSubmitting) return;
 
-    if (password.length < 8) {
-      setErrorMessage('Password must be at least 8 characters.');
+    if (!isPasswordValid(password)) {
+      setErrorMessage("Your password doesn't meet all the requirements yet.");
       return;
     }
 
@@ -70,19 +71,17 @@ export default function ResetPasswordPage() {
       </AuthHeading>
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <AuthField
-          id="password"
-          label="New password"
-          hint="8+ characters with an uppercase letter, a number and a symbol."
-        >
+        <AuthField id="password" label="New password">
           <PasswordInput
             id="password"
             autoComplete="new-password"
+            aria-describedby="password-rules"
             value={password}
             onChange={e => setPassword(e.target.value)}
             disabled={isSubmitting}
             required
           />
+          <PasswordChecklist id="password-rules" password={password} />
         </AuthField>
 
         <AuthField id="confirmPassword" label="Confirm new password">
