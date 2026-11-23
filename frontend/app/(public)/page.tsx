@@ -4,6 +4,7 @@ import {HeroYarn} from '@/components/neko/HeroYarn';
 import {NekoLogo} from '@/components/neko/Logo';
 import {Polaroid} from '@/components/neko/Polaroid';
 import {ScrollCat} from '@/components/neko/ScrollCat';
+import {StoryTimeline} from '@/components/neko/StoryTimeline';
 import {ANIMALS, CAMPAIGN, HERO_PHOTO, SHELTER, STORY, peso} from '@/lib/mock/neko';
 
 // Tanza, Cavite on OpenStreetMap — placeholder until the Maps API integration
@@ -20,8 +21,8 @@ export default function HomePage() {
       <ScrollCat />
 
       {/* Hero */}
-      <section className="overflow-hidden">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 pt-14 pb-20 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:pt-20 lg:pb-28">
+      <section className="flex min-h-[calc(100svh-4rem)] items-center overflow-hidden">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.05fr_1fr]">
           <div>
             <h1 className="font-display text-[44px] leading-[1.02] font-semibold tracking-tight text-balance sm:text-6xl lg:text-[72px]">
               Tanza&apos;s strays, one name at a time.
@@ -51,7 +52,13 @@ export default function HomePage() {
           </div>
 
           <div className="relative h-[380px] sm:h-[460px]">
-            <HeroYarn className="absolute inset-0 -right-10 left-10" />
+            <HeroYarn className="absolute inset-0 -right-10 left-10 cursor-grab touch-pan-y active:cursor-grabbing" />
+            <p
+              aria-hidden="true"
+              className="pointer-events-none absolute top-[14%] right-[18%] rotate-3 font-hand text-lg text-ink-soft"
+            >
+              go on, spin it ↓
+            </p>
             <Polaroid
               src={HERO_PHOTO.src}
               alt={HERO_PHOTO.alt}
@@ -83,46 +90,7 @@ export default function HomePage() {
       </section>
 
       {/* Story */}
-      <section id="story" className="scroll-mt-16 py-20 lg:py-28">
-        <div className="mx-auto grid max-w-6xl gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
-          <div className="relative mx-auto h-[420px] w-full max-w-md sm:h-[480px]">
-            <Polaroid
-              src={STORY.before.src}
-              alt={STORY.before.alt}
-              caption={STORY.before.caption}
-              tilt={-3}
-              sizes="(min-width: 1024px) 260px, 55vw"
-              className="absolute top-0 left-0 w-[62%]"
-            />
-            <Polaroid
-              src={STORY.after.src}
-              alt={STORY.after.alt}
-              caption={STORY.after.caption}
-              tilt={2.5}
-              sizes="(min-width: 1024px) 260px, 55vw"
-              className="absolute right-0 bottom-0 w-[62%]"
-            />
-          </div>
-
-          <div>
-            <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
-              From our journal: {STORY.name}
-            </h2>
-            <ol className="mt-10 space-y-7 border-l-2 border-dashed border-ink/20 pl-6">
-              {STORY.entries.map(entry => (
-                <li key={entry.date} className="relative">
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2 -left-[31px] size-2.5 rounded-full bg-ember"
-                  />
-                  <p className="font-hand text-xl text-ember">{entry.date}</p>
-                  <p className="mt-1 max-w-lg text-[17px] leading-relaxed">{entry.text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </section>
+      <StoryTimeline story={STORY} />
 
       {/* Donate */}
       <section id="donate" className="scroll-mt-16 bg-cream py-20 lg:py-28">
@@ -179,8 +147,8 @@ export default function HomePage() {
 
       {/* Where they came from */}
       <section className="py-20 lg:py-28">
-        <div className="mx-auto grid max-w-6xl gap-12 px-5 sm:px-8 lg:grid-cols-[1.3fr_1fr]">
-          <div className="overflow-hidden rounded-sm border border-ink/15 bg-cream">
+        <div className="mx-auto grid max-w-6xl items-start gap-12 px-5 sm:px-8 lg:grid-cols-[1.3fr_1fr]">
+          <div className="overflow-hidden rounded-sm border border-ink/15 bg-cream lg:sticky lg:top-24">
             <iframe
               title="Map of Tanza, Cavite where Neko's animals were found"
               src={MAP_SRC}

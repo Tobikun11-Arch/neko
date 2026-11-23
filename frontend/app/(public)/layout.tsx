@@ -10,7 +10,7 @@ const NAV = [
 
 export default function PublicLayout({children}: {children: React.ReactNode}) {
   return (
-    <div className="min-h-screen bg-paper font-body text-ink">
+    <div className="min-h-screen overflow-x-clip bg-paper font-body text-ink">
       <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper/95">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
           <Link href="/" aria-label="Neko home">

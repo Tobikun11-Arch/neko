@@ -4,7 +4,7 @@ import {useEffect, useRef} from 'react';
 
 /**
  * 3D placeholder for the hero: a ball of orange yarn that slowly turns and
- * leans toward the pointer. Swap for the final 3D scene (Spline / custom model) later.
+ * can be dragged to spin. Swap for the final 3D scene (Spline / custom model) later.
  */
 export function HeroYarn({className}: {className?: string}) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -26,6 +26,8 @@ export function HeroYarn({className}: {className?: string}) {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       host.appendChild(renderer.domElement);
       renderer.domElement.setAttribute('aria-hidden', 'true');
+      // horizontal drags spin the ball; vertical swipes still scroll the page on phones
+      renderer.domElement.style.touchAction = 'pan-y';
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
@@ -88,32 +90,65 @@ export function HeroYarn({className}: {className?: string}) {
       const ro = new ResizeObserver(resize);
       ro.observe(host);
 
-      const pointer = {x: 0, y: 0};
-      const onMove = (e: PointerEvent) => {
-        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-        pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+      // Drag to spin: the ball rotates in place (it never moves), keeps spinning
+      // a little after release, then settles back to a slow idle turn.
+      const canvas = renderer.domElement;
+      const AXIS_X = new THREE.Vector3(1, 0, 0);
+      const AXIS_Y = new THREE.Vector3(0, 1, 0);
+      const DRAG_SPEED = 0.012;
+      const IDLE_SPIN = reduceMotion ? 0 : 0.004;
+      const spin = {x: 0, y: 0};
+      let dragging = false;
+      let last = {x: 0, y: 0};
+
+      const onDown = (e: PointerEvent) => {
+        dragging = true;
+        last = {x: e.clientX, y: e.clientY};
+        spin.x = spin.y = 0;
+        canvas.setPointerCapture(e.pointerId);
       };
-      window.addEventListener('pointermove', onMove);
+      const onMove = (e: PointerEvent) => {
+        if (!dragging) return;
+        spin.y = (e.clientX - last.x) * DRAG_SPEED;
+        spin.x = (e.clientY - last.y) * DRAG_SPEED;
+        last = {x: e.clientX, y: e.clientY};
+        yarn.rotateOnWorldAxis(AXIS_Y, spin.y);
+        yarn.rotateOnWorldAxis(AXIS_X, spin.x);
+      };
+      const onUp = (e: PointerEvent) => {
+        dragging = false;
+        if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        if (reduceMotion) spin.x = spin.y = 0;
+      };
+      canvas.addEventListener('pointerdown', onDown);
+      canvas.addEventListener('pointermove', onMove);
+      canvas.addEventListener('pointerup', onUp);
+      canvas.addEventListener('pointercancel', onUp);
 
       let frame = 0;
       const tick = () => {
-        yarn.rotation.y += 0.004;
-        yarn.rotation.x += (pointer.y * 0.35 - yarn.rotation.x) * 0.05;
-        yarn.rotation.z += (-pointer.x * 0.25 - yarn.rotation.z) * 0.05;
+        if (!dragging) {
+          spin.x *= 0.95;
+          spin.y *= 0.95;
+          yarn.rotateOnWorldAxis(AXIS_Y, spin.y + IDLE_SPIN);
+          yarn.rotateOnWorldAxis(AXIS_X, spin.x);
+        }
         renderer.render(scene, camera);
         frame = requestAnimationFrame(tick);
       };
-      if (reduceMotion) renderer.render(scene, camera);
-      else tick();
+      tick();
 
       cleanup = () => {
         cancelAnimationFrame(frame);
         ro.disconnect();
-        window.removeEventListener('pointermove', onMove);
+        canvas.removeEventListener('pointerdown', onDown);
+        canvas.removeEventListener('pointermove', onMove);
+        canvas.removeEventListener('pointerup', onUp);
+        canvas.removeEventListener('pointercancel', onUp);
         ringGeo.dispose();
         strandMat.dispose();
         core.geometry.dispose();
-        (core.material as THREE.Material).dispose();
+        core.material.dispose();
         tail.geometry.dispose();
         renderer.dispose();
         renderer.domElement.remove();

@@ -57,9 +57,9 @@ export function ScrollCat() {
           const tl = gsap.timeline({
             defaults: {ease: 'none'},
             scrollTrigger: {
-              trigger: document.documentElement,
-              start: 'top top',
-              end: 'bottom bottom',
+              // whole page scroll range (<html> is h-full, so it can't be the trigger)
+              start: 0,
+              end: 'max',
               scrub: 1,
               onUpdate: self => {
                 const total = cat.totalFrames;
@@ -73,8 +73,7 @@ export function ScrollCat() {
               }
             }
           });
-          STOPS.slice(1).forEach(stop => tl.to(walker, {x: stop}));
-        });
+          STOPS.slice(1).forEach(stop => tl.to(walker, {x: stop}));        });
       });
 
       cleanup = () => {
