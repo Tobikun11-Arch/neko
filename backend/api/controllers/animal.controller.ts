@@ -5,7 +5,6 @@ import {ANIMAL_STATUSES, ANIMAL_TYPES, AnimalStatus, AnimalType} from '../models
 import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
 import {z} from 'zod';
-import {discardUploads} from '../middleware/upload';
 
 function actor(req: Request) {
   if (!req.staff) throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated');
@@ -31,10 +30,7 @@ const queryStatus = (v: unknown) =>
 const wrap =
   (fn: (req: Request, res: Response) => Promise<void>) =>
   (req: Request, res: Response, next: NextFunction) =>
-    fn(req, res).catch(err => {
-      discardUploads(req); // a rejected request must not leave its photo on disk
-      next(err);
-    });
+    fn(req, res).catch(next);
 
 export const animalController = {
   list: wrap(async (req, res) => {
@@ -52,7 +48,7 @@ export const animalController = {
 
   create: wrap(async (req, res) => {
     const data = parse(createAnimalDto, req.body);
-    const animal = await animalService.create(data, req.file?.filename ?? null, actor(req));
+    const animal = await animalService.create(data, req.file ?? null, actor(req));
     res.status(201).json({animal});
   }),
 
@@ -61,7 +57,7 @@ export const animalController = {
     const animal = await animalService.update(
       req.params.id,
       data,
-      req.file?.filename ?? null,
+      req.file ?? null,
       actor(req)
     );
     res.json({animal});

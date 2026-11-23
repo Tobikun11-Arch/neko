@@ -184,7 +184,7 @@ function ApplicationDetailView({id}: {id: string}) {
                   <p className="text-[13px] text-ink-soft">
                     {animal.type === 'cat' ? 'Cat' : 'Dog'} · {animal.breed} · {animal.estimatedAge}
                   </p>
-                  <Link href={`/admin/dashboard?tab=animals&id=${animal.id}`} className="text-[13px] font-semibold text-ember hover:underline">
+                  <Link href={`/admin/dashboard?tab=animals&id=${animal.id}`} className="text-[13px] font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
                     Open animal record
                   </Link>
                 </div>

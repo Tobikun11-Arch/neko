@@ -6,12 +6,17 @@
 
 /* Neko public-site tokens — see DESIGN.md */
 @theme {
-  --color-ember: #c4501a;
-  --color-ember-bright: #f08a3c;
+  /* pumpkin, not terracotta: 5.2:1 with white text */
+  --color-ember: #c2410c;
+  --color-ember-bright: #f97316;
+  /* second brand hue: deep pine (yarn, "verified", calm emphasis) */
+  --color-pine: #1f4e42;
+  --color-pine-light: #2f7a64;
   --color-cream: #f6ebd9;
   --color-paper: #fffbf4;
   --color-ink: #2a2420;
   --color-ink-soft: #6b5e54;
+  --color-ink-muted: #7b7266;
   --color-leaf: #3b7a4b;
 }
 
@@ -60,6 +65,21 @@
 @media (prefers-reduced-motion: reduce) {
   .neko-paws > svg, .neko-busy::after, .neko-progress-active, .neko-skeleton { animation: none; }
   .neko-paws > svg { opacity: 0.85; }
+}
+
+/*
+ * Operator screens (all dashboards): neutral graphite surfaces and a sans headline.
+ * Cream + Fraunces stay for brand moments only (homepage, sign-in, empty states).
+ * Re-pointing the tokens here re-skins every dashboard component at once.
+ */
+.neko-dash {
+  --color-paper: #fafafa;
+  --color-cream: #f4f4f5;
+  --color-ink: #171717;
+  --color-ink-soft: #525252;
+  --color-ink-muted: #737373;
+  --font-display: var(--font-figtree);
+  font-family: var(--font-figtree);
 }
 
 @theme inline {

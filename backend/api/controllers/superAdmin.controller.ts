@@ -15,7 +15,10 @@ export const superAdminController = {
     try {
       const limit = Number(req.query.limit) || undefined;
       const before = typeof req.query.before === 'string' ? req.query.before : undefined;
-      res.status(200).json(await auditService.list({limit, before}));
+      // e.g. ?exclude=auth.login to hide sign-ins
+      const exclude =
+        typeof req.query.exclude === 'string' ? req.query.exclude.split(',').slice(0, 10) : undefined;
+      res.status(200).json(await auditService.list({limit, before, exclude}));
     } catch (error) {
       next(error);
     }

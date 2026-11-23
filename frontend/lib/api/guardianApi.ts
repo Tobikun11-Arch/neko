@@ -66,9 +66,33 @@ export type PublicAnimal = {
   vaccines: string[];
 };
 
-export async function listPublicAnimals(type?: AnimalType) {
-  return (await httpClient.get<{animals: PublicAnimal[]}>('/animals', {params: {type}})).data.animals;
+/**
+ * Public animals come from the GraphQL API (/api/graphql). Each query asks only for
+ * the fields the screen shows; the list doesn't need vaccines, the profile page does.
+ */
+async function graphql<T>(query: string, variables: Record<string, unknown> = {}) {
+  const res = await httpClient.post<{data?: T; errors?: {message: string}[]}>('/graphql', {query, variables});
+  if (res.data.errors?.length) {
+    throw {status: res.status, code: 'GRAPHQL_ERROR', message: res.data.errors[0].message};
+  }
+  return res.data.data as T;
 }
+
+const CARD_FIELDS = `id name type breed sex estimatedAge rescueStory rescueBarangay rescueLat rescueLng rescuedOn photo status`;
+
+export async function listPublicAnimals(type?: AnimalType) {
+  const data = await graphql<{animals: Omit<PublicAnimal, 'vaccines'>[]}>(
+    `query Animals($type: String) { animals(type: $type) { ${CARD_FIELDS} } }`,
+    {type}
+  );
+  return data.animals.map(a => ({...a, vaccines: []})) as PublicAnimal[];
+}
+
 export async function getPublicAnimal(id: string) {
-  return (await httpClient.get<{animal: PublicAnimal}>(`/animals/${id}`)).data.animal;
+  const data = await graphql<{animal: PublicAnimal | null}>(
+    `query Animal($id: ID!) { animal(id: $id) { ${CARD_FIELDS} vaccines } }`,
+    {id}
+  );
+  if (!data.animal) throw {status: 404, code: 'NOT_FOUND', message: 'Animal not found'};
+  return data.animal;
 }

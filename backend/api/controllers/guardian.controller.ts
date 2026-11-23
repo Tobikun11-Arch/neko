@@ -3,15 +3,11 @@ import {guardianService} from '../services/guardian.service';
 import {applicationService} from '../services/application.service';
 import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
-import {discardUploads} from '../middleware/upload';
 
 const wrap =
   (fn: (req: Request, res: Response) => Promise<void>) =>
   (req: Request, res: Response, next: NextFunction) =>
-    fn(req, res).catch(err => {
-      discardUploads(req); // a rejected verification must not leave ID documents on disk
-      next(err);
-    });
+    fn(req, res).catch(next);
 
 const me = (req: Request) => {
   if (!req.auth) throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated');
@@ -41,7 +37,7 @@ export const guardianController = {
     if (kind !== 'id' && kind !== 'income') throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Unknown document');
     const file = await guardianService.ownDocument(me(req), kind);
     res.setHeader('Cache-Control', 'private, no-store');
-    res.type(file.mimeType).sendFile(file.path);
+    res.type(file.mimeType).send(file.data);
   }),
 
   applications: wrap(async (req, res) => {

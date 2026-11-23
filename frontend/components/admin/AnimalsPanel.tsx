@@ -272,7 +272,7 @@ function AnimalDetailView({id}: {id: string}) {
                         href={`https://www.openstreetmap.org/?mlat=${animal.rescueLat}&mlon=${animal.rescueLng}#map=17/${animal.rescueLat}/${animal.rescueLng}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-semibold text-ember underline-offset-4 hover:underline"
+                        className="font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink"
                       >
                         {animal.rescueLat}, {animal.rescueLng}
                       </a>

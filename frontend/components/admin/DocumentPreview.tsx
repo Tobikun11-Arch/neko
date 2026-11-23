@@ -44,7 +44,7 @@ export function DocumentPreview({
         ) : !url ? (
           <div role="status" aria-label="Loading document" className="neko-skeleton h-full w-full" />
         ) : type === 'application/pdf' ? (
-          <a href={url} target="_blank" rel="noreferrer" className="text-[14px] font-semibold text-ember underline">
+          <a href={url} target="_blank" rel="noreferrer" className="text-[14px] font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
             Open PDF
           </a>
         ) : (
@@ -55,7 +55,7 @@ export function DocumentPreview({
       <figcaption className="flex items-center justify-between border-t border-ink/10 bg-white px-3 py-2 text-[13px]">
         <span>{label}</span>
         {url ? (
-          <a href={url} target="_blank" rel="noreferrer" className="font-semibold text-ember hover:underline">
+          <a href={url} target="_blank" rel="noreferrer" className="font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
             Open full size
           </a>
         ) : null}

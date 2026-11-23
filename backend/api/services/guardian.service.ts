@@ -1,4 +1,3 @@
-import path from 'path';
 import mongoose from 'mongoose';
 import {userRepository} from '../repositories/user.repository';
 import {applicationRepository} from '../repositories/application.repository';
@@ -6,7 +5,7 @@ import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
 import {GuardianProfileDto} from '../dtos/adoption.dto';
 import {StoredFile, UserDocument, VerificationStatus} from '../models/User.model';
-import {PRIVATE_DOC_DIR} from '../middleware/upload';
+import {storageService} from './storage.service';
 import {auditService} from './audit.service';
 import {notifyService} from './notify.service';
 
@@ -45,16 +44,17 @@ export function toGuardianProfile(u: UserDocument) {
   };
 }
 
-function documentFile(user: UserDocument, kind: DocumentKind): StoredFile {
+async function documentFile(user: UserDocument, kind: DocumentKind) {
   const doc = kind === 'id' ? user.idDocument : user.incomeDocument;
   if (!doc) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Document not uploaded');
-  // copy fields explicitly: spreading a Mongoose sub-document does not copy its values
+  // Cloudinary (signed, private) or local disk; the bytes go through our auth check, never a public link
   return {
-    path: path.join(PRIVATE_DOC_DIR, path.basename(doc.path)),
+    data: await storageService.readDocument(doc.path, doc.mimeType),
     mimeType: doc.mimeType,
     originalName: doc.originalName
   };
 }
+
 
 export const guardianService = {
   // ---------- the Pet Guardian themself ----------
@@ -89,14 +89,19 @@ export const guardianService = {
         'Upload both a valid ID and a proof of occupation or income'
       );
     }
-    const stored = (f: Express.Multer.File): StoredFile => ({
-      path: f.filename,
+    // stored only now, after every check passed
+    const stored = async (f: Express.Multer.File): Promise<StoredFile> => ({
+      path: await storageService.saveDocument(f),
       mimeType: f.mimetype,
       originalName: f.originalname.slice(0, 120)
     });
+    const [idStored, incomeStored] = await Promise.all([stored(id), stored(income)]);
+    // a re-submission replaces the earlier files
+    storageService.remove(user.idDocument?.path);
+    storageService.remove(user.incomeDocument?.path);
     const updated = await userRepository.updateGuardian(userId, {
-      idDocument: stored(id),
-      incomeDocument: stored(income),
+      idDocument: idStored,
+      incomeDocument: incomeStored,
       verificationStatus: 'pending',
       verificationSubmittedAt: new Date(),
       verificationNote: ''

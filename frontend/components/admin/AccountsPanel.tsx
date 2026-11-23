@@ -397,7 +397,7 @@ function IssuedPasswordNotice({issued, onDone}: {issued: IssuedPassword; onDone:
   };
 
   return (
-    <section role="status" className="rounded-xl border border-ember-bright/50 bg-cream px-5 py-5">
+    <section role="status" className="rounded-xl border border-ink/10 bg-white px-5 py-5">
       <p className="text-[15px] font-semibold">
         {issued.reason === 'created' ? 'Account created' : 'Password reset'} for {issued.email}
       </p>

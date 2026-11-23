@@ -58,7 +58,7 @@ export async function getOverview() {
   return res.data;
 }
 
-export async function listActivity(params: {before?: string; limit?: number} = {}) {
+export async function listActivity(params: {before?: string; limit?: number; exclude?: string} = {}) {
   const res = await httpClient.get<{entries: ActivityEntry[]; hasMore: boolean}>(
     '/super-admin/activity',
     {params}

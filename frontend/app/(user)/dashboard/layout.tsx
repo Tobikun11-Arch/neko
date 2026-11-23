@@ -41,21 +41,13 @@ export default function DashboardLayout({children, profile, applications, accoun
   };
 
   return (
-    <div className="flex min-h-screen bg-paper font-body text-ink">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-ink/10 bg-cream md:flex">
+    <div className="neko-dash flex min-h-screen bg-paper text-ink">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-ink/10 bg-white md:flex">
         <div className="px-6 pt-6 pb-5">
           <Link href="/" aria-label="Neko home">
             <NekoLogo />
           </Link>
         </div>
-        {me ? (
-          <div className="mx-4 mb-4 rounded-lg bg-paper px-3.5 py-3">
-            <p className="truncate text-[15px] font-semibold">
-              {me.user.firstName} {me.user.lastName}
-            </p>
-            <p className="text-[13px] text-ink-soft">Pet Guardian</p>
-          </div>
-        ) : null}
         <nav aria-label="Dashboard" className="flex flex-1 flex-col gap-1 px-3">
           {TABS.map(item => {
             const Icon = item.icon;
@@ -66,31 +58,44 @@ export default function DashboardLayout({children, profile, applications, accoun
                 href={hrefFor(item.tab)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] transition-colors',
+                  'flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors',
                   active
-                    ? 'bg-paper font-semibold text-ink shadow-[0_1px_2px_rgba(42,36,32,0.08)]'
-                    : 'text-ink-soft hover:bg-paper/60 hover:text-ink'
+                    ? 'bg-cream font-medium text-ink'
+                    : 'text-ink-soft hover:bg-cream/70 hover:text-ink'
                 )}
               >
-                <Icon size={18} className={cn('shrink-0', active && 'text-ember')} />
+                <Icon size={18} strokeWidth={1.75} className={cn('shrink-0', active ? 'text-ink' : 'text-ink-muted')} />
                 {item.label}
               </Link>
             );
           })}
           <Link
             href="/#animals"
-            className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] text-ink-soft hover:bg-paper/60 hover:text-ink"
+            className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] text-ink-soft hover:bg-cream/70 hover:text-ink"
           >
             <PawPrint size={18} className="shrink-0" />
             Meet the animals
           </Link>
         </nav>
-        <div className="border-t border-ink/10 px-3 py-4">
+        {me ? (
+          <div className="mx-3 border-t border-ink/10 pt-4">
+            <p className="truncate px-3 text-[14px] font-medium">
+              {me.user.firstName} {me.user.lastName}
+            </p>
+            {/* skip the role when it just repeats the name (seeded "Super Admin") */}
+            <p className="truncate px-3 text-[13px] text-ink-muted">
+              {`${me.user.firstName} ${me.user.lastName}` === 'Pet Guardian'
+                ? me.user.email
+                : 'Pet Guardian'}
+            </p>
+          </div>
+        ) : null}
+        <div className="px-3 pt-2 pb-4">
           <button
             type="button"
             onClick={handleLogout}
             disabled={logoutMutation.isPending}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] text-ink-soft hover:bg-paper/60 hover:text-ink disabled:opacity-50"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] text-ink-soft hover:bg-cream/70 hover:text-ink disabled:opacity-50"
           >
             <LogOut size={16} className="shrink-0" />
             {logoutMutation.isPending ? 'Logging out…' : 'Log out'}
@@ -99,7 +104,7 @@ export default function DashboardLayout({children, profile, applications, accoun
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-ink/10 bg-cream px-5 py-3 md:hidden">
+        <header className="flex items-center justify-between border-b border-ink/10 bg-white px-5 py-3 md:hidden">
           <Link href="/" aria-label="Neko home">
             <NekoLogo />
           </Link>
@@ -108,13 +113,13 @@ export default function DashboardLayout({children, profile, applications, accoun
           </button>
         </header>
         <main className="flex-1 px-5 pt-8 pb-28 md:px-10 md:pt-10 md:pb-12">
-          <div className="mx-auto max-w-5xl">{content}</div>
+          <div className="max-w-[1280px]">{content}</div>
         </main>
       </div>
 
       <nav
         aria-label="Dashboard"
-        className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-ink/10 bg-cream px-2 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-ink/10 bg-white px-2 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] md:hidden"
       >
         {TABS.map(item => {
           const Icon = item.icon;
@@ -124,7 +129,7 @@ export default function DashboardLayout({children, profile, applications, accoun
               key={item.label}
               href={hrefFor(item.tab)}
               aria-current={active ? 'page' : undefined}
-              className={cn('flex min-w-16 flex-col items-center gap-1 px-2 py-1 text-[11px]', active ? 'font-semibold text-ember' : 'text-ink-soft')}
+              className={cn('flex min-w-16 flex-col items-center gap-1 px-2 py-1 text-[11px]', active ? 'font-semibold text-ink' : 'text-ink-soft')}
             >
               <Icon size={20} />
               {'short' in item ? item.short : item.label}

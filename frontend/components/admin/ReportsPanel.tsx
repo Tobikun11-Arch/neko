@@ -75,7 +75,7 @@ export function ReportsPanel() {
               {rows.map(([label, n]) => (
                 <li key={label} className="flex items-baseline justify-between px-5 py-3.5">
                   <span className="text-[15px]">{label}</span>
-                  <span className="font-display text-2xl font-semibold tabular-nums">{n}</span>
+                  <span className={`text-[17px] font-medium tabular-nums ${n ? "text-ink" : "text-ink-muted"}`}>{n || "—"}</span>
                 </li>
               ))}
             </ul>

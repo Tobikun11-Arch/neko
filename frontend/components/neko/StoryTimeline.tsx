@@ -65,7 +65,7 @@ export function StoryTimeline({story}: {story: Story}) {
         tl.to(line, {scaleY: 1, duration: entries.length}, 0);
         entries.forEach((entry, i) => {
           tl.to(entry, {opacity: 1, y: 0, duration: 0.4, ease: 'power2.out'}, i);
-          tl.to(dots[i], {scale: 1, backgroundColor: '#c4501a', duration: 0.3}, i);
+          tl.to(dots[i], {scale: 1, backgroundColor: '#c2410c', duration: 0.3}, i);
           // dim the previous entry a little so the current one leads
           if (i > 0) tl.to(entries[i - 1], {opacity: 0.55, duration: 0.4}, i);
         });

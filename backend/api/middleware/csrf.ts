@@ -36,6 +36,12 @@ export function csrfProtection(
     return next();
   }
 
+  // The public GraphQL API is read-only (queries only, no mutations) and never
+  // uses the session, so there is nothing for CSRF to protect there.
+  if (req.path === '/api/graphql') {
+    return next();
+  }
+
   const cookieToken = req.cookies?.[CSRF_COOKIE] as string | undefined;
   const headerToken = req.headers['x-csrf-token'] as string | undefined;
 

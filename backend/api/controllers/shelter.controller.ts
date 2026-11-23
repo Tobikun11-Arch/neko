@@ -53,7 +53,7 @@ export const shelterController = {
   guardianDocument: wrap(async (req, res) => {
     const file = await guardianService.document(req.params.id, docKind(req.params.kind));
     res.setHeader('Cache-Control', 'private, no-store');
-    res.type(file.mimeType).sendFile(file.path);
+    res.type(file.mimeType).send(file.data);
   }),
 
   // ----- applications (Adoption / Admin) -----

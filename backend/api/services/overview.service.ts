@@ -10,7 +10,8 @@ export const overviewService = {
       adminRepository.listAll(),
       userRepository.countAll(),
       userRepository.countVerified(),
-      auditService.list({limit: 6})
+      // sign-ins are noise on the overview; they stay in the full log
+      auditService.list({limit: 6, exclude: ['auth.login', 'auth.password_changed']})
     ]);
 
     const team = accounts.filter(a => a.role !== 'super_admin');

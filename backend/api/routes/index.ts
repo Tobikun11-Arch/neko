@@ -6,6 +6,8 @@ import shelterRoutes from './shelter.routes';
 import guardianRoutes from './guardian.routes';
 import {animalController} from '../controllers/animal.controller';
 import {apiLimiter} from '../middleware/rateLimit';
+import {createHandler} from 'graphql-http/lib/use/express';
+import {schema, rootValue} from '../graphql/schema';
 
 const router = Router();
 
@@ -16,6 +18,8 @@ router.use('/shelter', shelterRoutes);
 router.use('/guardian', guardianRoutes);
 
 // Public site (no account needed)
+// GraphQL: read-only queries for the homepage and animal pages (POST, or GET ?query=)
+router.all('/graphql', apiLimiter, createHandler({schema, rootValue}));
 router.get('/animals', apiLimiter, animalController.listPublic);
 router.get('/animals/:id', apiLimiter, animalController.publicDetail);
 

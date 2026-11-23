@@ -37,7 +37,7 @@ export function GuardianApplicationsPanel() {
         <Panel>
           <p className="px-5 py-6 text-[15px] text-ink-soft">
             You haven&apos;t applied yet.{' '}
-            <Link href="/#animals" className="font-semibold text-ember hover:underline">
+            <Link href="/#animals" className="font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
               Meet the animals
             </Link>
           </p>
@@ -57,7 +57,7 @@ export function GuardianApplicationsPanel() {
                     <div className="size-20 rounded-lg bg-cream" />
                   )}
                   <div className="min-w-0 space-y-1">
-                    <p className="font-display text-xl font-semibold">{name}</p>
+                    <p className="text-[17px] font-semibold">{name}</p>
                     <StatusDot tone={applicationTone(a.status)}>{APPLICATION_LABELS[a.status]}</StatusDot>
                     <p className="text-[14px] text-ink-soft">Applied {formatDate(a.createdAt)}</p>
                     {a.status === 'interview_scheduled' && a.interviewAt ? (

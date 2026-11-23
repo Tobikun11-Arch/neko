@@ -6,7 +6,9 @@ import {ErrorCodes} from '../constants/errorCodes';
 import {CreateAnimalDto, MedicalRecordDto, UpdateAnimalDto} from '../dtos/animal.dto';
 import {AnimalDocument} from '../models/Animal.model';
 import {auditService} from './audit.service';
-import {photoUrl} from '../middleware/upload';
+import {storageService} from './storage.service';
+
+type PhotoFile = {buffer: Buffer; mimetype: string; originalname: string};
 
 type Actor = {id: string; name: string};
 type LeanAnimal = Pick<
@@ -106,12 +108,14 @@ export const animalService = {
     };
   },
 
-  async create(data: CreateAnimalDto, photo: string | null, actor: Actor) {
+  async create(data: CreateAnimalDto, photoFile: PhotoFile | null, actor: Actor) {
+    // stored only after validation passed (multer keeps it in memory until now)
+    const photo = photoFile ? await storageService.saveAnimalPhoto(photoFile) : null;
     const animal = await animalRepository.create({
       ...data,
       rescueLat: data.rescueLat ?? null,
       rescueLng: data.rescueLng ?? null,
-      photo: photo ? photoUrl(photo) : null,
+      photo,
       status: 'in_recovery',
       createdBy: new mongoose.Types.ObjectId(actor.id)
     });
@@ -124,13 +128,15 @@ export const animalService = {
     return toShelterAnimal(animal);
   },
 
-  async update(id: string, data: UpdateAnimalDto, photo: string | null, actor: Actor) {
-    await loadAnimal(id);
+  async update(id: string, data: UpdateAnimalDto, photoFile: PhotoFile | null, actor: Actor) {
+    const before = await loadAnimal(id);
+    const photo = photoFile ? await storageService.saveAnimalPhoto(photoFile) : null;
     const updated = await animalRepository.update(id, {
       ...data,
-      ...(photo ? {photo: photoUrl(photo)} : {})
+      ...(photo ? {photo} : {})
     });
     if (!updated) throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Animal not found');
+    if (photo) storageService.remove(before.photo); // the replaced photo
     await auditService.record({
       actorId: actor.id,
       action: 'animal.updated',

@@ -16,11 +16,9 @@ export function PageHeader({
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-[34px] leading-tight font-semibold tracking-tight">
-          {title}
-        </h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.01em]">{title}</h1>
         {description ? (
-          <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-soft">{description}</p>
+          <div className="mt-1 max-w-2xl text-[15px] leading-relaxed text-ink-soft">{description}</div>
         ) : null}
       </div>
       {actions}
@@ -31,19 +29,29 @@ export function PageHeader({
 export function Panel({
   title,
   action,
+  tone = 'default',
   className,
   children
 }: {
   title?: string;
   action?: React.ReactNode;
+  /** 'attention': the one panel per screen that holds work waiting on the user */
+  tone?: 'default' | 'attention';
   className?: string;
   children: React.ReactNode;
 }) {
+  const attention = tone === 'attention';
   return (
-    <section className={cn('rounded-xl border border-ink/10 bg-white', className)}>
+    <section
+      className={cn(
+        'rounded-xl border',
+        attention ? 'border-amber-200 bg-amber-50' : 'border-ink/10 bg-white',
+        className
+      )}
+    >
       {title ? (
-        <div className="flex items-center justify-between gap-3 border-b border-ink/10 px-5 py-3.5">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
+        <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
+          <h2 className={cn('text-[15px] font-semibold', attention && 'text-amber-950')}>{title}</h2>
           {action}
         </div>
       ) : null}
@@ -96,7 +104,10 @@ export function NekoButton({
 
 export function TextLink({href, children}: {href: string; children: React.ReactNode}) {
   return (
-    <Link href={href} className="text-[14px] font-semibold text-ember underline-offset-4 hover:underline">
+    <Link
+      href={href}
+      className="text-[14px] font-medium text-ink underline decoration-ink/25 underline-offset-4 transition-colors hover:decoration-ink"
+    >
       {children}
     </Link>
   );
@@ -156,7 +167,7 @@ export function StatusDot({tone, children}: {tone: 'ok' | 'warn' | 'off'; childr
         className={cn(
           'size-2 rounded-full',
           tone === 'ok' && 'bg-leaf',
-          tone === 'warn' && 'bg-ember-bright',
+          tone === 'warn' && 'bg-amber-500',
           tone === 'off' && 'bg-red-500'
         )}
       />

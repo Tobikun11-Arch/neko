@@ -8,10 +8,12 @@ export function useOverviewQuery() {
   return useQuery({queryKey: overviewQueryKey, queryFn: getOverview});
 }
 
-export function useActivityQuery() {
+/** `withSignIns: false` hides "logged in" rows, which otherwise drown out real changes */
+export function useActivityQuery(withSignIns = false) {
   return useInfiniteQuery({
-    queryKey: activityQueryKey,
-    queryFn: ({pageParam}) => listActivity({before: pageParam, limit: 25}),
+    queryKey: [...activityQueryKey, withSignIns],
+    queryFn: ({pageParam}) =>
+      listActivity({before: pageParam, limit: 25, exclude: withSignIns ? undefined : 'auth.login'}),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: last =>
       last.hasMore ? last.entries[last.entries.length - 1]?.createdAt : undefined

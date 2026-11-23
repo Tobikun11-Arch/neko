@@ -46,8 +46,9 @@ export function HeroYarn({className}: {className?: string}) {
       };
 
       const yarn = new THREE.Group();
-      const yarnColor = new THREE.Color('#f08a3c');
-      const darker = new THREE.Color('#c4501a');
+      // pine, the second brand hue, so the hero isn't another orange blob
+      const yarnColor = new THREE.Color('#2f7a64');
+      const darker = new THREE.Color('#1f4e42');
 
       const core = new THREE.Mesh(
         new THREE.SphereGeometry(0.96, 48, 48),
