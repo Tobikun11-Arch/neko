@@ -6,6 +6,7 @@ import {Eye, EyeOff} from 'lucide-react';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {cn} from '@/lib/utils';
+import {PawLoader} from '@/components/neko/PawLoader';
 
 /** Shared Neko styling for the auth screens (see DESIGN.md) */
 
@@ -78,20 +79,29 @@ export function PasswordInput(props: Omit<React.ComponentProps<typeof Input>, 't
 
 export function AuthButton({
   variant = 'primary',
+  loading = false,
   className,
+  disabled,
+  children,
   ...props
-}: React.ComponentProps<'button'> & {variant?: 'primary' | 'secondary'}) {
+}: React.ComponentProps<'button'> & {variant?: 'primary' | 'secondary'; loading?: boolean}) {
   return (
     <button
       {...props}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
-        'flex h-11 w-full items-center justify-center rounded-full text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        'flex h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100 aria-busy:cursor-progress aria-busy:opacity-100 motion-reduce:active:scale-100',
         variant === 'primary'
           ? 'bg-ember text-white hover:bg-ink'
           : 'border border-ink/20 bg-white text-ink hover:border-ink/50',
+        loading && 'neko-busy',
         className
       )}
-    />
+    >
+      {loading ? <PawLoader /> : null}
+      {children}
+    </button>
   );
 }
 

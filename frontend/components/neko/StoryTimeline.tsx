@@ -96,59 +96,63 @@ export function StoryTimeline({story}: {story: Story}) {
   }, []);
 
   return (
-    <section
-      ref={sectionRef}
-      id="story"
-      className="flex scroll-mt-16 items-center py-20 lg:min-h-[calc(100svh-4rem)] lg:py-16"
-    >
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
-        <div className="relative mx-auto h-[440px] w-full max-w-md sm:h-[520px]">
-          <Polaroid
-            src={story.before.src}
-            alt={story.before.alt}
-            caption={story.before.caption}
-            tilt={-3}
-            sizes="(min-width: 1024px) 260px, 55vw"
-            className="absolute top-0 left-0 w-[58%]"
-          />
-          <div data-after className="absolute right-0 bottom-0 z-10 w-[58%]">
+    // React owns this wrapper; GSAP's pin wraps the <section> inside it.
+    // Without it, leaving the page crashes (React can't find the moved section).
+    <div>
+      <section
+        ref={sectionRef}
+        id="story"
+        className="flex scroll-mt-16 items-center py-20 lg:min-h-[calc(100svh-4rem)] lg:py-16"
+      >
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
+          <div className="relative mx-auto h-[440px] w-full max-w-md sm:h-[520px]">
             <Polaroid
-              src={story.after.src}
-              alt={story.after.alt}
-              caption={story.after.caption}
+              src={story.before.src}
+              alt={story.before.alt}
+              caption={story.before.caption}
+              tilt={-3}
               sizes="(min-width: 1024px) 260px, 55vw"
+              className="absolute top-0 left-0 w-[58%]"
             />
+            <div data-after className="absolute right-0 bottom-0 z-10 w-[58%]">
+              <Polaroid
+                src={story.after.src}
+                alt={story.after.alt}
+                caption={story.after.caption}
+                sizes="(min-width: 1024px) 260px, 55vw"
+              />
+            </div>
+          </div>
+
+          <div>
+            <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+              From our journal: {story.name}
+            </h2>
+            <ol className="relative mt-10 space-y-7 pl-6">
+              <span
+                aria-hidden="true"
+                className="absolute top-2 bottom-2 left-0 border-l-2 border-dashed border-ink/20"
+              />
+              <span
+                aria-hidden="true"
+                data-line
+                className="absolute top-2 bottom-2 -left-px w-[3px] rounded-full bg-ember"
+              />
+              {story.entries.map(entry => (
+                <li key={entry.date} data-entry className="relative">
+                  <span
+                    aria-hidden="true"
+                    data-dot
+                    className="absolute top-2 -left-[30px] size-3 rounded-full bg-ember"
+                  />
+                  <p className="font-hand text-xl text-ember">{entry.date}</p>
+                  <p className="mt-1 max-w-lg text-[17px] leading-relaxed">{entry.text}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
-
-        <div>
-          <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
-            From our journal: {story.name}
-          </h2>
-          <ol className="relative mt-10 space-y-7 pl-6">
-            <span
-              aria-hidden="true"
-              className="absolute top-2 bottom-2 left-0 border-l-2 border-dashed border-ink/20"
-            />
-            <span
-              aria-hidden="true"
-              data-line
-              className="absolute top-2 bottom-2 -left-px w-[3px] rounded-full bg-ember"
-            />
-            {story.entries.map(entry => (
-              <li key={entry.date} data-entry className="relative">
-                <span
-                  aria-hidden="true"
-                  data-dot
-                  className="absolute top-2 -left-[30px] size-3 rounded-full bg-ember"
-                />
-                <p className="font-hand text-xl text-ember">{entry.date}</p>
-                <p className="mt-1 max-w-lg text-[17px] leading-relaxed">{entry.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

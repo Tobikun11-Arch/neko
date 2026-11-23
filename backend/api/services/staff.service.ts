@@ -7,6 +7,10 @@ import {refreshSessionRepository} from '../repositories/refreshSession.repositor
 import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
 import {CreateStaffDto, UpdateStaffDto} from '../dtos/staff.dto';
+import {auditService} from './audit.service';
+
+const labelOf = (a: {firstName: string; lastName: string; email: string}) =>
+  `${a.firstName} ${a.lastName} (${a.email})`;
 
 /**
  * A one-time password the Super Admin hands to the new person.
@@ -43,7 +47,7 @@ async function loadEditableAccount(targetId: string, actorId: string) {
 export const staffService = {
   list: () => adminRepository.listAll(),
 
-  async create(data: CreateStaffDto, createdBy: string) {
+  async create(data: CreateStaffDto, createdBy: string, ip: string | null = null) {
     const [existingStaff, existingGuardian] = await Promise.all([
       adminRepository.findByEmail(data.email),
       userRepository.findByEmail(data.email)
@@ -69,6 +73,14 @@ export const staffService = {
       createdBy: new mongoose.Types.ObjectId(createdBy)
     });
 
+    await auditService.record({
+      actorId: createdBy,
+      action: 'account.created',
+      target: {id: account.id as string, label: labelOf(account)},
+      details: {role: account.role, department: account.department},
+      ip
+    });
+
     return {
       account: {
         id: account.id as string,
@@ -86,7 +98,7 @@ export const staffService = {
     };
   },
 
-  async update(targetId: string, data: UpdateStaffDto, actorId: string) {
+  async update(targetId: string, data: UpdateStaffDto, actorId: string, ip: string | null = null) {
     const current = await loadEditableAccount(targetId, actorId);
 
     const role = data.role ?? current.role;
@@ -108,17 +120,47 @@ export const staffService = {
       await refreshSessionRepository.revokeAllForUser(targetId);
     }
 
+    const activeChanged = data.isActive !== undefined && data.isActive !== current.isActive;
+    const changes: Record<string, unknown> = {};
+    if (role !== current.role) changes.role = {from: current.role, to: role};
+    if (department !== current.department) changes.department = {from: current.department, to: department};
+
+    if (activeChanged) {
+      await auditService.record({
+        actorId,
+        action: data.isActive ? 'account.reactivated' : 'account.deactivated',
+        target: {id: targetId, label: labelOf(current)},
+        ip
+      });
+    }
+    if (Object.keys(changes).length > 0) {
+      await auditService.record({
+        actorId,
+        action: 'account.updated',
+        target: {id: targetId, label: labelOf(current)},
+        details: changes,
+        ip
+      });
+    }
+
     return updated;
   },
 
-  async resetPassword(targetId: string, actorId: string) {
-    await loadEditableAccount(targetId, actorId);
+  async resetPassword(targetId: string, actorId: string, ip: string | null = null) {
+    const account = await loadEditableAccount(targetId, actorId);
 
     const temporaryPassword = generateTemporaryPassword();
     const passwordHash = await bcrypt.hash(temporaryPassword, 10);
 
     await adminRepository.setTemporaryPassword(targetId, passwordHash);
     await refreshSessionRepository.revokeAllForUser(targetId);
+
+    await auditService.record({
+      actorId,
+      action: 'account.password_reset',
+      target: {id: targetId, label: labelOf(account)},
+      ip
+    });
 
     return {temporaryPassword};
   }

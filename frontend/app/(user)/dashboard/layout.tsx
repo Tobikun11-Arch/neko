@@ -1,171 +1,133 @@
 'use client';
-import {useSearchParams} from 'next/navigation';
+
 import Link from 'next/link';
-import Image from 'next/image';
-import {useRouter} from 'next/navigation';
+import {useRouter, useSearchParams} from 'next/navigation';
+import {ClipboardList, Home, LogOut, PawPrint, UserRound, IdCard} from 'lucide-react';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
-import {Home, Settings, LogOut, User} from 'lucide-react';
+import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
+import {NekoLogo} from '@/components/neko/Logo';
+import {cn} from '@/lib/utils';
 
 const TABS = [
-  {
-    label: 'Home',
-    tab: null,
-    icon: Home,
-    href: '/dashboard'
-  },
-   {
-    label: 'Settings',
-    tab: 'settings',
-    icon: Settings,
-    href: '/dashboard?tab=settings'
-  },
-  {
-    label: 'Profile',
-    tab: 'profile',
-    icon: User,
-    href: '/dashboard?tab=profile'
-  }
-];
+  {label: 'Home', tab: null, icon: Home},
+  {label: 'Profile', tab: 'profile', icon: IdCard},
+  {label: 'Applications', tab: 'applications', icon: ClipboardList, short: 'Apps'},
+  {label: 'My account', tab: 'account', icon: UserRound, short: 'Me'}
+] as const;
+
+const hrefFor = (tab: string | null) => (tab ? `/dashboard?tab=${tab}` : '/dashboard');
 
 type DashboardLayoutProps = {
   children: React.ReactNode;
-  home?: React.ReactNode;
-  settings?: React.ReactNode;
   profile?: React.ReactNode;
+  applications?: React.ReactNode;
+  account?: React.ReactNode;
 };
 
-export default function DashboardLayout({
-  children,
-  home,
-  settings,
-  profile
-}: DashboardLayoutProps) {
-  const searchParams = useSearchParams();
-  const tab = searchParams.get('tab');
+/** Pet Guardian dashboard */
+export default function DashboardLayout({children, profile, applications, account}: DashboardLayoutProps) {
+  const tab = useSearchParams().get('tab');
   const router = useRouter();
   const logoutMutation = useLogout();
+  const {data: me} = useMeQuery();
 
-  const slotByTab: Record<string, React.ReactNode | undefined> = {
-    settings,
-    profile
-  };
+  const slotByTab: Record<string, React.ReactNode | undefined> = {profile, applications, account};
+  const content = tab && slotByTab[tab] ? slotByTab[tab] : children;
+  const isActive = (itemTab: string | null) => (itemTab === null ? !tab || !slotByTab[tab] : tab === itemTab);
 
   const handleLogout = async () => {
     await logoutMutation.mutateAsync();
     router.replace('/sign-in');
   };
 
-  const isActive = (itemTab: string | null) =>
-    itemTab === null ? !tab : tab === itemTab;
-
-  const content = tab && slotByTab[tab] ? slotByTab[tab] : (home ?? children);
-
   return (
-    <div className="flex h-screen cursor-default bg-gray-50">
-      <aside className="hidden md:flex flex-col w-64 min-h-screen bg-black shadow-xl z-40">
-        <div className="flex items-center justify-center py-6 px-4 border-b border-gray-800">
-          <Image
-            src="/assets/logo.png"
-            alt="App logo"
-            width={130}
-            height={130}
-            className="object-contain drop-shadow-lg"
-            priority
-          />
+    <div className="flex min-h-screen bg-paper font-body text-ink">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-ink/10 bg-cream md:flex">
+        <div className="px-6 pt-6 pb-5">
+          <Link href="/" aria-label="Neko home">
+            <NekoLogo />
+          </Link>
         </div>
-
-        <nav className="flex-1 flex flex-col gap-1 px-3 py-4 overflow-y-auto">
+        {me ? (
+          <div className="mx-4 mb-4 rounded-lg bg-paper px-3.5 py-3">
+            <p className="truncate text-[15px] font-semibold">
+              {me.user.firstName} {me.user.lastName}
+            </p>
+            <p className="text-[13px] text-ink-soft">Pet Guardian</p>
+          </div>
+        ) : null}
+        <nav aria-label="Dashboard" className="flex flex-1 flex-col gap-1 px-3">
           {TABS.map(item => {
             const Icon = item.icon;
             const active = isActive(item.tab);
             return (
               <Link
                 key={item.label}
-                href={item.href}
-                className={`
-                  flex items-center gap-3 px-4 py-3 rounded-xl
-                  text-sm font-semibold tracking-wide
-                  transition-all duration-200
-                  ${
-                    active
-                      ? 'bg-white text-black'
-                      : 'text-gray-400 hover:bg-gray-800 hover:text-white'
-                  }
-                `}
-              >
-                <Icon size={20} className="shrink-0" />
-                <span>{item.label}</span>
-                {active && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-white/80" />
+                href={hrefFor(item.tab)}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] transition-colors',
+                  active
+                    ? 'bg-paper font-semibold text-ink shadow-[0_1px_2px_rgba(42,36,32,0.08)]'
+                    : 'text-ink-soft hover:bg-paper/60 hover:text-ink'
                 )}
+              >
+                <Icon size={18} className={cn('shrink-0', active && 'text-ember')} />
+                {item.label}
               </Link>
             );
           })}
+          <Link
+            href="/#animals"
+            className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] text-ink-soft hover:bg-paper/60 hover:text-ink"
+          >
+            <PawPrint size={18} className="shrink-0" />
+            Meet the animals
+          </Link>
         </nav>
-
-        <div className="px-3 pb-5 pt-2 border-t border-gray-800">
+        <div className="border-t border-ink/10 px-3 py-4">
           <button
+            type="button"
             onClick={handleLogout}
             disabled={logoutMutation.isPending}
-            className="
-              w-full flex items-center gap-3 px-4 py-3 rounded-xl
-              text-sm font-semibold tracking-wide
-              text-gray-400 hover:bg-gray-800 hover:text-white
-              transition-all duration-200
-              disabled:opacity-50 disabled:cursor-not-allowed
-            "
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] text-ink-soft hover:bg-paper/60 hover:text-ink disabled:opacity-50"
           >
-            <LogOut size={20} className="shrink-0" />
-            <span>{logoutMutation.isPending ? 'Logging out…' : 'Logout'}</span>
+            <LogOut size={16} className="shrink-0" />
+            {logoutMutation.isPending ? 'Logging out…' : 'Log out'}
           </button>
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto bg-gray-50 pb-24 md:pb-0">
-        <div className="p-4 md:p-6">{content}</div>
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-between border-b border-ink/10 bg-cream px-5 py-3 md:hidden">
+          <Link href="/" aria-label="Neko home">
+            <NekoLogo />
+          </Link>
+          <button type="button" onClick={handleLogout} disabled={logoutMutation.isPending} className="text-[14px] text-ink-soft">
+            Log out
+          </button>
+        </header>
+        <main className="flex-1 px-5 pt-8 pb-28 md:px-10 md:pt-10 md:pb-12">
+          <div className="mx-auto max-w-5xl">{content}</div>
+        </main>
+      </div>
 
       <nav
-        className="
-          md:hidden fixed bottom-0 left-0 right-0 z-50
-          bg-black border-t border-gray-800
-          flex items-center justify-around
-          px-2 pt-3 pb-[env(safe-area-inset-bottom,10px)]
-        "
+        aria-label="Dashboard"
+        className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-ink/10 bg-cream px-2 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] md:hidden"
       >
         {TABS.map(item => {
           const Icon = item.icon;
           const active = isActive(item.tab);
-          const label = (
-            'mobileLabel' in item ? item.mobileLabel : item.label
-          ) as string;
           return (
             <Link
               key={item.label}
-              href={item.href}
-              className="relative flex flex-col items-center gap-1 px-3 py-1 min-w-15 transition-all duration-200"
+              href={hrefFor(item.tab)}
+              aria-current={active ? 'page' : undefined}
+              className={cn('flex min-w-16 flex-col items-center gap-1 px-2 py-1 text-[11px]', active ? 'font-semibold text-ember' : 'text-ink-soft')}
             >
-              <Icon
-                size={22}
-                className={`transition-colors duration-200 ${
-                  active ? 'text-white' : 'text-gray-500'
-                }`}
-              />
-              <span
-                className={`text-[10px] font-bold leading-none transition-colors duration-200 ${
-                  active ? 'text-white' : 'text-gray-500'
-                }`}
-              >
-                {label}
-              </span>
-
-              <span
-                className={`
-                  mt-1 h-0.5 w-6 rounded-full bg-white
-                  transition-all duration-300 ease-out
-                  ${active ? 'opacity-100 scale-100' : 'opacity-0 scale-0'}
-                `}
-              />
+              <Icon size={20} />
+              {'short' in item ? item.short : item.label}
             </Link>
           );
         })}

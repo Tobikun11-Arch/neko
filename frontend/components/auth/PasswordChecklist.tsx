@@ -26,7 +26,9 @@ export function PasswordChecklist({password, id}: {password: string; id?: string
   const results = PASSWORD_RULES.map(rule => ({label: rule.label, met: rule.test(password)}));
   const score = results.filter(r => r.met).length;
   const level = LEVELS.find(l => score <= l.max) ?? LEVELS[LEVELS.length - 1];
-  const empty = password.length === 0;
+
+  // hidden until the user starts typing
+  if (password.length === 0) return null;
 
   return (
     <div id={id} className="pt-1">
@@ -46,7 +48,7 @@ export function PasswordChecklist({password, id}: {password: string; id?: string
                 aria-hidden="true"
                 size={15}
                 strokeWidth={2.5}
-                className={cn('shrink-0', empty ? 'text-ink-soft/60' : 'text-red-600')}
+                className="shrink-0 text-red-600"
               />
             )}
             <span>{rule.label}</span>
@@ -62,8 +64,8 @@ export function PasswordChecklist({password, id}: {password: string; id?: string
             style={{width: `${(score / PASSWORD_RULES.length) * 100}%`}}
           />
         </div>
-        <p aria-live="polite" className={cn('w-14 text-right text-[14px] font-semibold', empty ? 'text-ink-soft' : level.text)}>
-          {empty ? '' : level.label}
+        <p aria-live="polite" className={cn('w-14 text-right text-[14px] font-semibold', level.text)}>
+          {level.label}
         </p>
       </div>
     </div>

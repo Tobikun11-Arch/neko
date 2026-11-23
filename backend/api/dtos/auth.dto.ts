@@ -7,9 +7,11 @@ const passwordSchema = z
   .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
   .regex(/[0-9]/, 'Password must contain at least one digit')
   .regex(
-    /[^A-Za-z0-9]/,
+    /[^A-Za-z0-9\s]/,
     'Password must contain at least one special character'
-  );
+  )
+  // keep in sync with frontend/components/auth/PasswordChecklist.tsx
+  .regex(/^\S+$/, 'Password must not contain spaces');
 
 export const registerDto = z.object({
   firstName: z.string().min(1),

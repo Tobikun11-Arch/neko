@@ -89,8 +89,8 @@ export default function SignInPage() {
 
         {errorMessage ? <AuthMessage tone="error">{errorMessage}</AuthMessage> : null}
 
-        <AuthButton type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Logging in…' : 'Log in'}
+        <AuthButton type="submit" loading={isSubmitting}>
+          Log in
         </AuthButton>
       </form>
 

@@ -2,6 +2,7 @@ import {Request, Response, NextFunction} from 'express';
 import {ApiError} from '../utils/error';
 import {logger} from '../logging/logger';
 import {ErrorCodes} from '../constants/errorCodes';
+import {MulterError} from 'multer';
 
 export function errorHandler(
   err: Error,
@@ -15,6 +16,15 @@ export function errorHandler(
       code: err.code,
       message: err.message,
       details: err.details
+    });
+  }
+
+  // file uploads: too large, too many files, unexpected field
+  if (err instanceof MulterError) {
+    return res.status(400).json({
+      success: false,
+      code: ErrorCodes.VALIDATION_ERROR,
+      message: err.code === 'LIMIT_FILE_SIZE' ? 'Files must be 5 MB or smaller' : err.message
     });
   }
 

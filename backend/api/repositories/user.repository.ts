@@ -8,6 +8,34 @@ export const userRepository = {
 
   listAll: () => UserModel.find({}).exec(),
 
+  countAll: () => UserModel.countDocuments({}).exec(),
+
+  countVerified: () => UserModel.countDocuments({isVerified: true}).exec(),
+
+  /** Pet Guardian profile / verification fields */
+  updateGuardian: (userId: string, data: Partial<UserDocument>) =>
+    UserModel.findByIdAndUpdate(userId, data, {new: true}).exec(),
+
+  listByVerification: (statuses: UserDocument['verificationStatus'][]) =>
+    UserModel.find({verificationStatus: {$in: statuses}})
+      .select('firstName lastName email phone verificationStatus verificationSubmittedAt verifiedAt createdAt')
+      .sort({verificationSubmittedAt: -1, createdAt: -1})
+      .lean()
+      .exec(),
+
+  countByVerification: async () => {
+    const rows = await UserModel.aggregate<{_id: string; n: number}>([
+      {$group: {_id: '$verificationStatus', n: {$sum: 1}}}
+    ]);
+    return Object.fromEntries(rows.map(r => [r._id ?? 'not_submitted', r.n])) as Record<string, number>;
+  },
+
+  findManyByIds: (ids: string[]) =>
+    UserModel.find({_id: {$in: ids}})
+      .select('firstName lastName email phone verificationStatus')
+      .lean()
+      .exec(),
+
   create: (data: Partial<UserDocument>) => UserModel.create(data),
 
   updateProfile: (

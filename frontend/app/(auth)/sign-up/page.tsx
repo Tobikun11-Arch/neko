@@ -15,6 +15,7 @@ import {
   PasswordInput
 } from '@/components/auth/AuthUI';
 import {PasswordChecklist, isPasswordValid} from '@/components/auth/PasswordChecklist';
+import {toast} from 'sonner';
 
 export default function SignUpPage() {
   const [firstName, setFirstName] = useState('');
@@ -45,6 +46,7 @@ export default function SignUpPage() {
     setErrorMessage(null);
     try {
       await registerCustomer({firstName, lastName, username, email, password});
+      toast.success('Account created', {description: 'We emailed you a 6-digit code.'});
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error) {
       setErrorMessage(
@@ -139,17 +141,14 @@ export default function SignUpPage() {
 
         {errorMessage ? <AuthMessage tone="error">{errorMessage}</AuthMessage> : null}
 
-        <AuthButton type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Creating account…' : 'Create account'}
+        <AuthButton type="submit" loading={isSubmitting}>
+          Create account
         </AuthButton>
       </form>
 
       <AuthFooter>
         Already have an account? <AuthLink href="/sign-in">Log in</AuthLink>
       </AuthFooter>
-      <p className="text-center text-[13px] text-ink-soft">
-        Shelter staff don&apos;t sign up here. Your Super Admin creates your account.
-      </p>
     </div>
   );
 }

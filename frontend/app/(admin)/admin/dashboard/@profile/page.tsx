@@ -1,7 +1,5 @@
-import React from 'react'
+import {MyAccountPanel} from '@/components/admin/MyAccountPanel';
 
 export default function AdminProfile() {
-  return (
-    <div>AdminProfile</div>
-  )
+  return <MyAccountPanel />;
 }

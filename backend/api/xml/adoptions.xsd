@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Schema for the Neko adoptions report (GET /api/shelter/reports/adoptions.xml) -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="https://neko.example/schema/adoptions"
+           xmlns="https://neko.example/schema/adoptions"
+           elementFormDefault="qualified">
+  <xs:element name="adoptions">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="adoption" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="animal">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="name" type="xs:string"/>
+                    <xs:element name="type">
+                      <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                          <xs:enumeration value="cat"/>
+                          <xs:enumeration value="dog"/>
+                        </xs:restriction>
+                      </xs:simpleType>
+                    </xs:element>
+                    <xs:element name="breed" type="xs:string"/>
+                    <xs:element name="rescueBarangay" type="xs:string"/>
+                    <xs:element name="rescuedOn" type="xs:date"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="guardian">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="name" type="xs:string"/>
+                    <xs:element name="email" type="xs:string"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="adoptedOn" type="xs:date"/>
+            </xs:sequence>
+            <xs:attribute name="id" type="xs:string" use="required"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="from" type="xs:date" use="required"/>
+      <xs:attribute name="to" type="xs:date" use="required"/>
+      <xs:attribute name="count" type="xs:nonNegativeInteger" use="required"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

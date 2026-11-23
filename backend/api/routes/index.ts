@@ -1,10 +1,22 @@
 import Router from 'express';
 import authRoutes from './auth.routes';
 import staffRoutes from './staff.routes';
+import superAdminRoutes from './superAdmin.routes';
+import shelterRoutes from './shelter.routes';
+import guardianRoutes from './guardian.routes';
+import {animalController} from '../controllers/animal.controller';
+import {apiLimiter} from '../middleware/rateLimit';
 
 const router = Router();
 
 router.use('/auth', authRoutes);
 router.use('/staff', staffRoutes);
+router.use('/super-admin', superAdminRoutes);
+router.use('/shelter', shelterRoutes);
+router.use('/guardian', guardianRoutes);
+
+// Public site (no account needed)
+router.get('/animals', apiLimiter, animalController.listPublic);
+router.get('/animals/:id', apiLimiter, animalController.publicDetail);
 
 export default router;

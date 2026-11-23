@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {AnimalBoard} from '@/components/neko/AnimalBoard';
+import {LiveAnimalBoard, LiveRescueList, ReadyCount} from '@/components/neko/LiveAnimals';
 import {HeroYarn} from '@/components/neko/HeroYarn';
 import {NekoLogo} from '@/components/neko/Logo';
 import {Polaroid} from '@/components/neko/Polaroid';
@@ -12,7 +12,6 @@ const MAP_SRC =
   'https://www.openstreetmap.org/export/embed.html?bbox=120.815%2C14.355%2C120.905%2C14.420&layer=mapnik&marker=14.3944%2C120.8531';
 
 export default function HomePage() {
-  const ready = ANIMALS.filter(a => a.status === 'available').length;
   const mochi = ANIMALS.find(a => a.id === CAMPAIGN.animalId)!;
   const percent = Math.round((CAMPAIGN.raised / CAMPAIGN.goal) * 100);
 
@@ -29,7 +28,7 @@ export default function HomePage() {
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-ink-soft">
               We pick up dogs and cats from the streets of Tanza, Cavite, get them healthy, and
-              find them a home. <span className="text-ink">{ready} are ready to meet you this week.</span>
+              find them a home.<ReadyCount />
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-6">
               <Link
@@ -80,11 +79,11 @@ export default function HomePage() {
               <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
                 At the shelter right now
               </h2>
-              <p className="mt-3 font-hand text-lg text-ink-soft">Updated {SHELTER.updatedOn}</p>
+              <p className="mt-3 font-hand text-lg text-ink-soft">Straight from our shelter records</p>
             </div>
           </div>
           <div className="mt-8">
-            <AnimalBoard animals={ANIMALS} />
+            <LiveAnimalBoard />
           </div>
         </div>
       </section>
@@ -160,17 +159,7 @@ export default function HomePage() {
             <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
               Where they came from
             </h2>
-            <ul className="mt-8 divide-y divide-ink/10">
-              {ANIMALS.map(a => (
-                <li key={a.id} className="flex items-baseline justify-between gap-4 py-3">
-                  <span className="text-[17px]">
-                    <span className="font-semibold">{a.name}</span>
-                    <span className="text-ink-soft"> · Brgy. {a.foundIn}</span>
-                  </span>
-                  <span className="font-hand text-lg text-ink-soft">{a.foundOn}</span>
-                </li>
-              ))}
-            </ul>
+            <LiveRescueList />
           </div>
         </div>
       </section>

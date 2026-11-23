@@ -2,14 +2,15 @@
 
 import {useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
-import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {changePassword, type MeUser} from '@/lib/api/authApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {meQueryKey} from '@/lib/hooks/auth/useMeQuery';
 import {NekoLogo} from '@/components/neko/Logo';
+import {NekoButton} from '@/components/admin/ui';
 import {PasswordChecklist, isPasswordValid} from '@/components/auth/PasswordChecklist';
+import {toast} from 'sonner';
 
 /**
  * Shown instead of the dashboard when a shelter account still has the
@@ -44,6 +45,7 @@ export function ChangeTemporaryPassword({user}: {user: MeUser}) {
     setError(null);
     try {
       await changePassword({currentPassword, newPassword});
+      toast.success(`Welcome to Neko, ${user.firstName}!`, {description: 'Your new password is set.'});
       await queryClient.invalidateQueries({queryKey: meQueryKey});
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Could not change your password.'));
@@ -107,9 +109,9 @@ export function ChangeTemporaryPassword({user}: {user: MeUser}) {
             </p>
           ) : null}
 
-          <Button type="submit" disabled={saving} className="h-10 w-full bg-ember text-sm text-white">
-            {saving ? 'Saving…' : 'Set my password'}
-          </Button>
+          <NekoButton type="submit" loading={saving} className="w-full">
+            Set my password
+          </NekoButton>
         </form>
       </div>
     </div>

@@ -61,8 +61,8 @@ export default function ForgotPasswordPage() {
 
         {errorMessage ? <AuthMessage tone="error">{errorMessage}</AuthMessage> : null}
 
-        <AuthButton type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Sending code…' : 'Send code'}
+        <AuthButton type="submit" loading={isSubmitting}>
+          Send code
         </AuthButton>
       </form>
 

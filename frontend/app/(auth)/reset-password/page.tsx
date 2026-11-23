@@ -14,6 +14,7 @@ import {
   PasswordInput
 } from '@/components/auth/AuthUI';
 import {PasswordChecklist, isPasswordValid} from '@/components/auth/PasswordChecklist';
+import {toast} from 'sonner';
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState('');
@@ -48,6 +49,7 @@ export default function ResetPasswordPage() {
         code: codeFromQuery.trim(),
         newPassword: password
       });
+      toast.success('Password updated', {description: 'Log in with your new password.'});
       router.push('/sign-in');
     } catch (error) {
       setErrorMessage(
@@ -97,8 +99,8 @@ export default function ResetPasswordPage() {
 
         {errorMessage ? <AuthMessage tone="error">{errorMessage}</AuthMessage> : null}
 
-        <AuthButton type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Saving…' : 'Save new password'}
+        <AuthButton type="submit" loading={isSubmitting}>
+          Save new password
         </AuthButton>
       </form>
 

@@ -104,6 +104,10 @@ export function getFriendlyErrorMessage(
       return 'Password must contain at least one special character.';
     }
 
+    if (error.message.includes('must not contain spaces')) {
+      return 'Password must not contain spaces.';
+    }
+
     if (error.message.toLowerCase().includes('invalid email')) {
       return 'Please enter a valid email address.';
     }

@@ -1,9 +1,7 @@
 'use client';
 
 import {useState} from 'react';
-import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
-import {Label} from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -21,6 +19,8 @@ import {
   useStaffQuery,
   useUpdateStaff
 } from '@/lib/hooks/staff/useStaff';
+import {Field, NekoButton, Notice, PageHeader, Panel, StatusDot, fieldClass, SkeletonRows} from '@/components/admin/ui';
+import {toast} from 'sonner';
 
 const ROLE_ITEMS = [
   {value: 'staff', label: 'Staff'},
@@ -37,42 +37,126 @@ type IssuedPassword = {email: string; password: string; reason: 'created' | 'res
 export function AccountsPanel() {
   const {data: accounts, isLoading, error: listError} = useStaffQuery();
   const [issued, setIssued] = useState<IssuedPassword | null>(null);
+  const [showForm, setShowForm] = useState(false);
+
+  const team = accounts?.filter(a => a.role !== 'super_admin') ?? [];
+  const owners = accounts?.filter(a => a.role === 'super_admin') ?? [];
 
   return (
-    <div className="max-w-5xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Shelter accounts</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Admins and Staff can&apos;t sign up. Create their accounts here and give them the
-          temporary password; they set their own on first login.
-        </p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        title="Accounts"
+        description="Admins and Staff can't sign up. Create their account here and hand them the temporary password; they set their own the first time they log in."
+        actions={
+          showForm ? null : <NekoButton onClick={() => setShowForm(true)}>New account</NekoButton>
+        }
+      />
 
       {issued ? <IssuedPasswordNotice issued={issued} onDone={() => setIssued(null)} /> : null}
 
-      <CreateAccountForm onCreated={setIssued} />
+      {showForm ? (
+        <CreateAccountForm
+          onCreated={result => {
+            setIssued(result);
+            setShowForm(false);
+          }}
+          onCancel={() => setShowForm(false)}
+        />
+      ) : null}
 
-      <section className="rounded-lg border bg-white">
-        <h2 className="border-b px-5 py-3 text-sm font-semibold">All shelter accounts</h2>
+      <Panel title={`Shelter team${accounts ? ` · ${team.length}` : ''}`}>
         {isLoading ? (
-          <p className="px-5 py-6 text-sm text-muted-foreground">Loading accounts…</p>
+          <SkeletonRows media={false} />
         ) : listError ? (
-          <p className="px-5 py-6 text-sm text-destructive">
-            {getFriendlyErrorMessage(listError, 'Could not load accounts.')}
+          <div className="p-5">
+            <Notice tone="error">{getFriendlyErrorMessage(listError, 'Could not load accounts.')}</Notice>
+          </div>
+        ) : team.length === 0 ? (
+          <p className="px-5 py-6 text-[15px] text-ink-soft">
+            No Admin or Staff accounts yet. Use <span className="font-semibold">New account</span>{' '}
+            to add the first one.
           </p>
         ) : (
-          <ul className="divide-y">
-            {accounts?.map(account => (
+          <ul className="divide-y divide-ink/10">
+            {team.map(account => (
               <AccountRow key={account._id} account={account} onPasswordReset={setIssued} />
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
+
+      {owners.length ? (
+        <Panel title="Super Admin">
+          <ul className="divide-y divide-ink/10">
+            {owners.map(o => (
+              <li key={o._id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
+                <div>
+                  <p className="text-[15px] font-semibold">
+                    {o.firstName} {o.lastName}
+                  </p>
+                  <p className="text-[13px] text-ink-soft">{o.email}</p>
+                </div>
+                <p className="text-[13px] text-ink-soft">Created by the seed script · can&apos;t be changed here</p>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
     </div>
   );
 }
 
-function CreateAccountForm({onCreated}: {onCreated: (issued: IssuedPassword) => void}) {
+function RoleSelect({value, onChange}: {value: AssignableRole; onChange: (v: AssignableRole) => void}) {
+  return (
+    <Select items={ROLE_ITEMS} value={value} onValueChange={v => v && onChange(v as AssignableRole)}>
+      <SelectTrigger className={`${fieldClass} w-full`} aria-label="Role">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {ROLE_ITEMS.map(item => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function DepartmentSelect({
+  value,
+  onChange
+}: {
+  value: Department | null;
+  onChange: (v: Department | null) => void;
+}) {
+  return (
+    <Select
+      items={DEPARTMENT_ITEMS}
+      value={value}
+      onValueChange={v => onChange((v as Department | null) ?? null)}
+    >
+      <SelectTrigger className={`${fieldClass} w-full`} aria-label="Department">
+        <SelectValue placeholder="Choose a department" />
+      </SelectTrigger>
+      <SelectContent>
+        {DEPARTMENT_ITEMS.map(item => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function CreateAccountForm({
+  onCreated,
+  onCancel
+}: {
+  onCreated: (issued: IssuedPassword) => void;
+  onCancel: () => void;
+}) {
   const createStaff = useCreateStaff();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -97,87 +181,52 @@ function CreateAccountForm({onCreated}: {onCreated: (issued: IssuedPassword) => 
         department: role === 'staff' ? department : null
       });
       onCreated({email: result.account.email, password: result.temporaryPassword, reason: 'created'});
-      setFirstName('');
-      setLastName('');
-      setEmail('');
-      setDepartment(null);
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Could not create the account.'));
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-lg border bg-white p-5">
-      <h2 className="text-sm font-semibold">Create an account</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="firstName">First name</Label>
-          <Input id="firstName" value={firstName} onChange={e => setFirstName(e.target.value)} required />
+    <Panel title="New account">
+      <form onSubmit={handleSubmit} className="px-5 py-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field id="firstName" label="First name">
+            <Input id="firstName" className={fieldClass} value={firstName} onChange={e => setFirstName(e.target.value)} required />
+          </Field>
+          <Field id="lastName" label="Last name">
+            <Input id="lastName" className={fieldClass} value={lastName} onChange={e => setLastName(e.target.value)} required />
+          </Field>
+          <Field id="email" label="Email">
+            <Input id="email" type="email" className={fieldClass} value={email} onChange={e => setEmail(e.target.value)} required />
+          </Field>
+          <Field label="Role">
+            <RoleSelect value={role} onChange={setRole} />
+          </Field>
+          {role === 'staff' ? (
+            <Field label="Department">
+              <DepartmentSelect value={department} onChange={setDepartment} />
+            </Field>
+          ) : (
+            <p className="self-end pb-2.5 text-[13px] text-ink-soft">Admins oversee every department.</p>
+          )}
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="lastName">Last name</Label>
-          <Input id="lastName" value={lastName} onChange={e => setLastName(e.target.value)} required />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required />
-        </div>
-        <div className="space-y-1.5">
-          <Label>Role</Label>
-          <Select
-            items={ROLE_ITEMS}
-            value={role}
-            onValueChange={value => value && setRole(value as AssignableRole)}
-          >
-            <SelectTrigger className="w-full" aria-label="Role">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ROLE_ITEMS.map(item => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {role === 'staff' ? (
-          <div className="space-y-1.5">
-            <Label>Department</Label>
-            <Select
-              items={DEPARTMENT_ITEMS}
-              value={department}
-              onValueChange={value => setDepartment((value as Department | null) ?? null)}
-            >
-              <SelectTrigger className="w-full" aria-label="Department">
-                <SelectValue placeholder="Choose a department" />
-              </SelectTrigger>
-              <SelectContent>
-                {DEPARTMENT_ITEMS.map(item => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+
+        {error ? (
+          <div className="mt-4">
+            <Notice tone="error">{error}</Notice>
           </div>
-        ) : (
-          <p className="self-end pb-1.5 text-xs text-muted-foreground">
-            Admins oversee every department.
-          </p>
-        )}
-      </div>
+        ) : null}
 
-      {error ? (
-        <p role="alert" className="mt-4 text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-
-      <Button type="submit" disabled={createStaff.isPending} className="mt-5 h-9 px-4">
-        {createStaff.isPending ? 'Creating…' : 'Create account'}
-      </Button>
-    </form>
+        <div className="mt-5 flex gap-3">
+          <NekoButton type="submit" loading={createStaff.isPending}>
+            Create account
+          </NekoButton>
+          <NekoButton type="button" variant="ghost" onClick={onCancel}>
+            Cancel
+          </NekoButton>
+        </div>
+      </form>
+    </Panel>
   );
 }
 
@@ -191,22 +240,58 @@ function AccountRow({
   const updateStaff = useUpdateStaff();
   const resetPassword = useResetStaffPassword();
   const [error, setError] = useState<string | null>(null);
-  const locked = account.role === 'super_admin';
+  const [editing, setEditing] = useState(false);
+  const [role, setRole] = useState<AssignableRole>(account.role === 'admin' ? 'admin' : 'staff');
+  const [department, setDepartment] = useState<Department | null>(account.department);
 
   const run = async (action: () => Promise<unknown>, fallback: string) => {
     setError(null);
     try {
       await action();
+      return true;
     } catch (err) {
       setError(getFriendlyErrorMessage(err, fallback));
+      return false;
     }
   };
 
-  const toggleActive = () =>
+  const save = async () => {
+    if (role === 'staff' && !department) {
+      setError('Pick a department for this staff member.');
+      return;
+    }
+    const ok = await run(
+      () =>
+        updateStaff.mutateAsync({
+          id: account._id,
+          data: {role, department: role === 'staff' ? department : null}
+        }),
+      'Could not save the changes.'
+    );
+    if (ok) {
+      setEditing(false);
+      toast.success(`${account.firstName}'s role updated`);
+    }
+  };
+
+  const toggleActive = () => {
+    if (
+      account.isActive &&
+      !window.confirm(`Deactivate ${account.firstName}? They are logged out and can't log in until reactivated.`)
+    ) {
+      return;
+    }
     run(
       () => updateStaff.mutateAsync({id: account._id, data: {isActive: !account.isActive}}),
       'Could not update the account.'
-    );
+    ).then(ok => {
+      if (ok) {
+        toast.success(account.isActive ? `${account.firstName} is deactivated` : `${account.firstName} is active again`, {
+          description: account.isActive ? 'They were logged out everywhere.' : undefined
+        });
+      }
+    });
+  };
 
   const reset = () => {
     if (!window.confirm(`Give ${account.firstName} a new temporary password? Their current password stops working.`)) {
@@ -219,42 +304,81 @@ function AccountRow({
   };
 
   return (
-    <li className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4">
-      <div className="min-w-48 flex-1">
-        <p className="text-sm font-semibold">
-          {account.firstName} {account.lastName}
-          {!account.isActive ? (
-            <span className="ml-2 text-xs font-normal text-destructive">Deactivated</span>
-          ) : account.mustChangePassword ? (
-            <span className="ml-2 text-xs font-normal text-muted-foreground">
-              Hasn&apos;t logged in yet
-            </span>
-          ) : null}
-        </p>
-        <p className="text-xs text-muted-foreground">{account.email}</p>
-      </div>
-      <p className="w-44 text-sm">
-        {ROLE_LABELS[account.role]}
-        {account.department ? (
-          <span className="text-muted-foreground"> · {DEPARTMENT_LABELS[account.department]}</span>
-        ) : null}
-      </p>
-      {locked ? (
-        <p className="w-56 text-right text-xs text-muted-foreground">Seeded account</p>
-      ) : (
-        <div className="flex w-56 justify-end gap-2">
-          <Button variant="outline" size="sm" onClick={reset} disabled={resetPassword.isPending}>
-            Reset password
-          </Button>
-          <Button variant="outline" size="sm" onClick={toggleActive} disabled={updateStaff.isPending}>
-            {account.isActive ? 'Deactivate' : 'Reactivate'}
-          </Button>
+    <li className="px-5 py-4">
+      <div className="grid gap-3 md:grid-cols-[1.3fr_1fr_auto] md:items-center">
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-semibold">
+            {account.firstName} {account.lastName}
+          </p>
+          <p className="truncate text-[13px] text-ink-soft">{account.email}</p>
         </div>
-      )}
+
+        {editing ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            <RoleSelect value={role} onChange={setRole} />
+            {role === 'staff' ? <DepartmentSelect value={department} onChange={setDepartment} /> : null}
+          </div>
+        ) : (
+          <div>
+            <p className="text-[15px]">
+              {ROLE_LABELS[account.role]}
+              {account.department ? (
+                <span className="text-ink-soft"> · {DEPARTMENT_LABELS[account.department]}</span>
+              ) : null}
+            </p>
+            {!account.isActive ? (
+              <StatusDot tone="off">Deactivated</StatusDot>
+            ) : account.mustChangePassword ? (
+              <StatusDot tone="warn">Hasn&apos;t logged in yet</StatusDot>
+            ) : (
+              <StatusDot tone="ok">Active</StatusDot>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2 md:justify-end">
+          {editing ? (
+            <>
+              <NekoButton size="sm" onClick={save} disabled={updateStaff.isPending}>
+                Save
+              </NekoButton>
+              <NekoButton
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setEditing(false);
+                  setRole(account.role === 'admin' ? 'admin' : 'staff');
+                  setDepartment(account.department);
+                  setError(null);
+                }}
+              >
+                Cancel
+              </NekoButton>
+            </>
+          ) : (
+            <>
+              <NekoButton size="sm" variant="secondary" onClick={() => setEditing(true)}>
+                Edit role
+              </NekoButton>
+              <NekoButton size="sm" variant="secondary" onClick={reset} loading={resetPassword.isPending}>
+                Reset password
+              </NekoButton>
+              <NekoButton
+                size="sm"
+                variant={account.isActive ? 'danger' : 'secondary'}
+                onClick={toggleActive}
+                loading={updateStaff.isPending}
+              >
+                {account.isActive ? 'Deactivate' : 'Reactivate'}
+              </NekoButton>
+            </>
+          )}
+        </div>
+      </div>
       {error ? (
-        <p role="alert" className="w-full text-xs text-destructive">
-          {error}
-        </p>
+        <div className="mt-3">
+          <Notice tone="error">{error}</Notice>
+        </div>
       ) : null}
     </li>
   );
@@ -273,23 +397,23 @@ function IssuedPasswordNotice({issued, onDone}: {issued: IssuedPassword; onDone:
   };
 
   return (
-    <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-5">
-      <p className="text-sm font-semibold">
+    <section role="status" className="rounded-xl border border-ember-bright/50 bg-cream px-5 py-5">
+      <p className="text-[15px] font-semibold">
         {issued.reason === 'created' ? 'Account created' : 'Password reset'} for {issued.email}
       </p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Give them this temporary password. It is shown only once; they will be asked to change it
-        when they log in.
+      <p className="mt-1 text-[14px] text-ink-soft">
+        Give them this temporary password. It&apos;s shown only once, and they&apos;ll be asked to
+        change it when they log in.
       </p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <code className="rounded bg-white px-3 py-1.5 font-mono text-sm">{issued.password}</code>
-        <Button variant="outline" size="sm" onClick={copy}>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <code className="rounded-lg bg-white px-3.5 py-2 font-mono text-[15px]">{issued.password}</code>
+        <NekoButton size="sm" variant="secondary" onClick={copy}>
           {copied ? 'Copied' : 'Copy'}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={onDone}>
+        </NekoButton>
+        <NekoButton size="sm" variant="ghost" onClick={onDone}>
           Done
-        </Button>
+        </NekoButton>
       </div>
-    </div>
+    </section>
   );
 }

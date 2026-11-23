@@ -13,6 +13,7 @@ import {resetPasswordEmailTemplate} from '../templates/resetPasswordEmail';
 import {AccountType, Role} from '../constants/roles';
 import {AdminDocument} from '../models/Admin.model';
 import {UserDocument} from '../models/User.model';
+import {auditService} from './audit.service';
 
 type Account = UserDocument | AdminDocument;
 
@@ -319,6 +320,10 @@ export const authService = {
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await repository.updatePassword(userId, passwordHash);
+
+    if (type === 'admin') {
+      await auditService.record({actorId: userId, action: 'auth.password_changed'});
+    }
   },
 
   async login(
@@ -365,6 +370,11 @@ export const authService = {
       userType,
       {meta}
     );
+
+    // shelter-account sign-ins show up in the Super Admin's activity log
+    if (userType === 'admin') {
+      await auditService.record({actorId: account.id, action: 'auth.login', ip: meta.ip ?? null});
+    }
 
     return {accessToken, refreshToken, user: account, userType, role};
   },

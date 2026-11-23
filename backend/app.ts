@@ -9,6 +9,7 @@ import {sanitize} from './api/middleware/sanitize';
 import {requestLogger} from './api/middleware/requestLogger';
 import {csrfProtection} from './api/middleware/csrf';
 import {httpsRedirect} from './api/middleware/httpsRedirect';
+import {PUBLIC_PHOTO_DIR} from './api/middleware/upload';
 
 const app = express();
 
@@ -59,6 +60,18 @@ app.use(cookieParser());
 app.use(sanitize);
 app.use(requestLogger);
 app.use(csrfProtection);
+
+// Public animal photos. Guardian documents are NOT served here; they go
+// through authenticated routes only.
+app.use(
+  '/uploads/animals',
+  (_req, res, next) => {
+    // the frontend runs on another origin, so let it load these images
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+  },
+  express.static(PUBLIC_PHOTO_DIR, {index: false, fallthrough: false, maxAge: '7d'})
+);
 
 app.use('/api', routes);
 

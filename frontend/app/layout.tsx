@@ -3,6 +3,7 @@ import {Fraunces, Figtree, Geist, Geist_Mono, JetBrains_Mono, Kalam} from 'next/
 import './globals.css';
 import {cn} from '@/lib/utils';
 import ReactQueryProvider from '@/lib/provider/ReactQueryProvider';
+import {NekoToaster} from '@/components/neko/NekoToaster';
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
@@ -84,6 +85,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <ReactQueryProvider>{children}</ReactQueryProvider>
+        <NekoToaster />
       </body>
     </html>
   );

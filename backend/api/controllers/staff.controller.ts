@@ -20,7 +20,7 @@ export const staffController = {
 
   async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const result = await staffService.create(req.body, actorId(req));
+      const result = await staffService.create(req.body, actorId(req), req.ip ?? null);
       res.status(201).json(result);
     } catch (error) {
       next(error);
@@ -29,7 +29,7 @@ export const staffController = {
 
   async update(req: Request, res: Response, next: NextFunction) {
     try {
-      const account = await staffService.update(req.params.id, req.body, actorId(req));
+      const account = await staffService.update(req.params.id, req.body, actorId(req), req.ip ?? null);
       res.status(200).json({account});
     } catch (error) {
       next(error);
@@ -38,7 +38,7 @@ export const staffController = {
 
   async resetPassword(req: Request, res: Response, next: NextFunction) {
     try {
-      const result = await staffService.resetPassword(req.params.id, actorId(req));
+      const result = await staffService.resetPassword(req.params.id, actorId(req), req.ip ?? null);
       res.status(200).json(result);
     } catch (error) {
       next(error);

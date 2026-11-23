@@ -22,6 +22,7 @@ import {
   AuthLink,
   AuthMessage
 } from '@/components/auth/AuthUI';
+import {toast} from 'sonner';
 
 const slotClass =
   'size-12 border-ink/20 bg-white text-lg font-semibold text-ink first:rounded-l-lg last:rounded-r-lg data-[active=true]:border-ember data-[active=true]:ring-2 data-[active=true]:ring-ember/20 sm:size-14';
@@ -60,7 +61,7 @@ export default function VerifyEmailClient() {
         );
       } else {
         await verifyCustomerEmail({email: emailFromQuery.trim(), code: code.trim()});
-        setSuccessMessage('Your email is verified. You can now log in.');
+        toast.success('Email confirmed', {description: 'You can log in now.'});
         router.push('/sign-in');
       }
     } catch (error) {
@@ -83,7 +84,7 @@ export default function VerifyEmailClient() {
       } else {
         await resendVerificationCode({email: emailFromQuery.trim()});
       }
-      setSuccessMessage('We sent a new code. Check your inbox (and spam folder).');
+      toast.success('New code sent', {description: 'Check your inbox and Spam folder.'});
     } catch (error) {
       setErrorMessage(getFriendlyErrorMessage(error, 'Failed to resend code.'));
     } finally {
@@ -125,20 +126,27 @@ export default function VerifyEmailClient() {
           </InputOTP>
         </div>
 
+        <p className="text-center text-[14px] text-ink-soft">
+          Didn&apos;t get it? Check your{' '}
+          <mark className="rounded bg-ember-bright/25 px-1 font-semibold text-ink">Spam</mark> or
+          Junk folder first.
+        </p>
+
         {errorMessage ? <AuthMessage tone="error">{errorMessage}</AuthMessage> : null}
         {successMessage ? <AuthMessage tone="success">{successMessage}</AuthMessage> : null}
 
-        <AuthButton type="submit" disabled={isSubmitting || !canSubmit}>
-          {isSubmitting ? 'Checking…' : isResetMode ? 'Continue' : 'Confirm email'}
+        <AuthButton type="submit" loading={isSubmitting} disabled={!canSubmit}>
+          {isResetMode ? 'Continue' : 'Confirm email'}
         </AuthButton>
 
         <AuthButton
           type="button"
           variant="secondary"
           onClick={handleResend}
-          disabled={isResending || emailFromQuery.trim().length === 0}
+          loading={isResending}
+          disabled={emailFromQuery.trim().length === 0}
         >
-          {isResending ? 'Sending…' : 'Send a new code'}
+          Send a new code
         </AuthButton>
       </form>
 

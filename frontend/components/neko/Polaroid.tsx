@@ -9,6 +9,8 @@ type PolaroidProps = {
   tilt?: number;
   sizes?: string;
   priority?: boolean;
+  /** for photos served by our backend (Next can't optimise localhost images) */
+  unoptimized?: boolean;
   className?: string;
   imageClassName?: string;
   children?: React.ReactNode;
@@ -22,6 +24,7 @@ export function Polaroid({
   tilt = 0,
   sizes = '(min-width: 1024px) 25vw, 50vw',
   priority,
+  unoptimized,
   className,
   imageClassName,
   children
@@ -40,7 +43,7 @@ export function Polaroid({
         className="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 -rotate-2 bg-cream/90 shadow-sm"
       />
       <div className={cn('relative aspect-[4/5] overflow-hidden bg-cream', imageClassName)}>
-        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} unoptimized={unoptimized} className="object-cover" />
       </div>
       {caption ? (
         <figcaption className="mt-2.5 font-hand text-[17px] leading-snug text-ink">{caption}</figcaption>

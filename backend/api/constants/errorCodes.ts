@@ -16,7 +16,13 @@ export const ErrorCodes = {
   USER_NOT_FOUND: 'USER_NOT_FOUND',
   RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
   ACCOUNT_DISABLED: 'ACCOUNT_DISABLED',
-  CANNOT_MODIFY_ACCOUNT: 'CANNOT_MODIFY_ACCOUNT'
+  CANNOT_MODIFY_ACCOUNT: 'CANNOT_MODIFY_ACCOUNT',
+  NOT_FOUND: 'NOT_FOUND',
+  /** the record isn't in the right state for this action (e.g. clearing an adopted animal) */
+  INVALID_STATE: 'INVALID_STATE',
+  NEEDS_VACCINATION: 'NEEDS_VACCINATION',
+  NOT_VERIFIED_GUARDIAN: 'NOT_VERIFIED_GUARDIAN',
+  ALREADY_APPLIED: 'ALREADY_APPLIED'
 } as const;
 
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];

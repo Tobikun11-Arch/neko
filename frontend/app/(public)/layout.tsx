@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import {NekoLogo} from '@/components/neko/Logo';
+import {HeaderAccount} from '@/components/neko/HeaderAccount';
 
 const NAV = [
   {href: '/#animals', label: 'Animals'},
@@ -27,20 +28,7 @@ export default function PublicLayout({children}: {children: React.ReactNode}) {
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-5">
-            <Link
-              href="/sign-in"
-              className="text-[15px] text-ink-soft transition-colors hover:text-ink"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/sign-up"
-              className="rounded-full bg-ember px-4 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-ink"
-            >
-              Adopt
-            </Link>
-          </div>
+          <HeaderAccount />
         </div>
       </header>
       <main>{children}</main>

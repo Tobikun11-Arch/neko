@@ -1,7 +1,5 @@
-import React from 'react'
+import {GuardianProfilePanel} from '@/components/guardian/GuardianProfilePanel';
 
-export default function UserProfile() {
-  return (
-    <div>UserProfile</div>
-  )
+export default function Page() {
+  return <GuardianProfilePanel />;
 }

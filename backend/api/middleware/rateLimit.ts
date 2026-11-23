@@ -55,3 +55,12 @@ export const defaultLimiter = makeLimiter({
   legacyHeaders: false,
   handler: rateLimitHandler
 });
+
+/** Dashboard and public data reads/writes (higher than the auth limits) */
+export const apiLimiter = makeLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: rateLimitHandler
+});

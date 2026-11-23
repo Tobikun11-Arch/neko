@@ -1,2 +1,5 @@
 node_modules/
 .env
+
+# uploaded animal photos and guardian documents (local storage)
+uploads/

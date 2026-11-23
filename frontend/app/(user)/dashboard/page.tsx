@@ -1,7 +1,5 @@
-import React from 'react'
+import {GuardianHome} from '@/components/guardian/GuardianHome';
 
 export default function UserDashboard() {
-  return (
-    <div>Main tab</div>
-  )
+  return <GuardianHome />;
 }

@@ -15,6 +15,53 @@
   --color-leaf: #3b7a4b;
 }
 
+/* ---------- Neko motion: paw-print loader, busy button sheen, upload progress ---------- */
+@keyframes neko-paw-step {
+  0%, 70%, 100% { opacity: 0.25; transform: translateY(0) rotate(var(--r, 0deg)) scale(0.85); }
+  35% { opacity: 1; transform: translateY(-3px) rotate(var(--r, 0deg)) scale(1); }
+}
+.neko-paws > svg { animation: neko-paw-step 0.95s ease-in-out infinite; }
+.neko-paws > svg:nth-child(2) { animation-delay: 0.16s; }
+.neko-paws > svg:nth-child(3) { animation-delay: 0.32s; }
+
+@keyframes neko-sheen {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(110%); }
+}
+.neko-busy { position: relative; overflow: hidden; }
+.neko-busy::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+  animation: neko-sheen 1.15s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes neko-stripes {
+  from { background-position: 0 0; }
+  to { background-position: 28px 0; }
+}
+.neko-progress-active {
+  background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.22) 0 7px, transparent 7px 14px);
+  animation: neko-stripes 0.7s linear infinite;
+}
+
+@keyframes neko-skeleton {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.neko-skeleton {
+  background: linear-gradient(90deg, rgb(42 36 32 / 0.06) 25%, rgb(42 36 32 / 0.11) 50%, rgb(42 36 32 / 0.06) 75%);
+  background-size: 200% 100%;
+  animation: neko-skeleton 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neko-paws > svg, .neko-busy::after, .neko-progress-active, .neko-skeleton { animation: none; }
+  .neko-paws > svg { opacity: 0.85; }
+}
+
 @theme inline {
   --font-display: var(--font-fraunces);
   --font-body: var(--font-figtree);
