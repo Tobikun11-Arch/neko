@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import {randomUUID} from 'crypto';
 import {v2 as cloudinary, UploadApiResponse} from 'cloudinary';
@@ -33,10 +34,22 @@ if (cloudEnabled) {
   });
 }
 
-const LOCAL_ROOT = path.resolve(process.cwd(), 'uploads');
+// Serverless hosts (Vercel) have a read-only filesystem except /tmp, so the
+// local fallback goes there. Files in /tmp are not persistent: set CLOUDINARY_*
+// in production.
+const LOCAL_ROOT = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'uploads')
+  : path.resolve(process.cwd(), 'uploads');
 export const LOCAL_PHOTO_DIR = path.join(LOCAL_ROOT, 'animals');
 const LOCAL_DOC_DIR = path.join(LOCAL_ROOT, 'documents');
-for (const dir of [LOCAL_PHOTO_DIR, LOCAL_DOC_DIR]) fs.mkdirSync(dir, {recursive: true});
+for (const dir of [LOCAL_PHOTO_DIR, LOCAL_DOC_DIR]) {
+  try {
+    fs.mkdirSync(dir, {recursive: true});
+  } catch (err) {
+    // never crash the whole server at startup over the local upload fallback
+    console.error(`[storage] Could not create ${dir}`, err);
+  }
+}
 
 const EXT: Record<string, string> = {
   'image/jpeg': '.jpg',
