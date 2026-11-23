@@ -50,7 +50,7 @@ export function GuardianHome() {
       done: (applications?.length ?? 0) > 0,
       title: 'Choose an animal and apply',
       body: 'Only animals marked Available can be applied for',
-      href: '/#animals',
+      href: '/dashboard?tab=animals',
       action: 'Browse animals'
     }
   ];
@@ -130,7 +130,7 @@ export function GuardianHome() {
               </p>
               {verified ? (
                 <Link
-                  href="/#animals"
+                  href="/dashboard?tab=animals"
                   className="mt-3 inline-flex h-9 items-center rounded-full border border-ink/15 px-4 text-[14px] font-medium transition-colors hover:border-ink/40"
                 >
                   Browse animals

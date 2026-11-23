@@ -96,7 +96,8 @@ export function AnimalProfile({id}: {id: string}) {
   );
 }
 
-function ApplySection({animal}: {animal: PublicAnimal}) {
+/** Apply box for one animal: also used inside the Pet Guardian dashboard */
+export function ApplySection({animal}: {animal: PublicAnimal}) {
   const {data: me, isLoading} = useMeQuery();
   const isGuardian = me?.user.role === 'pet_guardian';
   const {data: profile} = useMyProfile(isGuardian);

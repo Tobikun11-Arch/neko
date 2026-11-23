@@ -10,6 +10,7 @@ import {cn} from '@/lib/utils';
 
 const TABS = [
   {label: 'Home', tab: null, icon: Home},
+  {label: 'Animals', tab: 'animals', icon: PawPrint},
   {label: 'Profile', tab: 'profile', icon: IdCard},
   {label: 'Applications', tab: 'applications', icon: ClipboardList, short: 'Apps'},
   {label: 'My account', tab: 'account', icon: UserRound, short: 'Me'}
@@ -20,18 +21,19 @@ const hrefFor = (tab: string | null) => (tab ? `/dashboard?tab=${tab}` : '/dashb
 type DashboardLayoutProps = {
   children: React.ReactNode;
   profile?: React.ReactNode;
+  animals?: React.ReactNode;
   applications?: React.ReactNode;
   account?: React.ReactNode;
 };
 
 /** Pet Guardian dashboard */
-export default function DashboardLayout({children, profile, applications, account}: DashboardLayoutProps) {
+export default function DashboardLayout({children, profile, animals, applications, account}: DashboardLayoutProps) {
   const tab = useSearchParams().get('tab');
   const router = useRouter();
   const logoutMutation = useLogout();
   const {data: me} = useMeQuery();
 
-  const slotByTab: Record<string, React.ReactNode | undefined> = {profile, applications, account};
+  const slotByTab: Record<string, React.ReactNode | undefined> = {profile, animals, applications, account};
   const content = tab && slotByTab[tab] ? slotByTab[tab] : children;
   const isActive = (itemTab: string | null) => (itemTab === null ? !tab || !slotByTab[tab] : tab === itemTab);
 
@@ -44,7 +46,7 @@ export default function DashboardLayout({children, profile, applications, accoun
     <div className="neko-dash flex min-h-screen bg-paper text-ink">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-ink/10 bg-white md:flex">
         <div className="px-6 pt-6 pb-5">
-          <Link href="/" aria-label="Neko home">
+          <Link href="/dashboard" aria-label="Dashboard home">
             <NekoLogo />
           </Link>
         </div>
@@ -69,13 +71,6 @@ export default function DashboardLayout({children, profile, applications, accoun
               </Link>
             );
           })}
-          <Link
-            href="/#animals"
-            className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] text-ink-soft hover:bg-cream/70 hover:text-ink"
-          >
-            <PawPrint size={18} className="shrink-0" />
-            Meet the animals
-          </Link>
         </nav>
         {me ? (
           <div className="mx-3 border-t border-ink/10 pt-4">
@@ -105,7 +100,7 @@ export default function DashboardLayout({children, profile, applications, accoun
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-ink/10 bg-white px-5 py-3 md:hidden">
-          <Link href="/" aria-label="Neko home">
+          <Link href="/dashboard" aria-label="Dashboard home">
             <NekoLogo />
           </Link>
           <button type="button" onClick={handleLogout} disabled={logoutMutation.isPending} className="text-[14px] text-ink-soft">
@@ -119,7 +114,7 @@ export default function DashboardLayout({children, profile, applications, accoun
 
       <nav
         aria-label="Dashboard"
-        className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-ink/10 bg-white px-2 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-ink/10 bg-white px-2 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] md:hidden"
       >
         {TABS.map(item => {
           const Icon = item.icon;
@@ -129,7 +124,7 @@ export default function DashboardLayout({children, profile, applications, accoun
               key={item.label}
               href={hrefFor(item.tab)}
               aria-current={active ? 'page' : undefined}
-              className={cn('flex min-w-16 flex-col items-center gap-1 px-2 py-1 text-[11px]', active ? 'font-semibold text-ink' : 'text-ink-soft')}
+              className={cn('flex flex-1 flex-col items-center gap-1 py-1 text-[11px]', active ? 'font-semibold text-ink' : 'text-ink-soft')}
             >
               <Icon size={20} />
               {'short' in item ? item.short : item.label}

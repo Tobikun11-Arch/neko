@@ -1,8 +1,10 @@
 'use client';
 
+import {useState} from 'react';
 import Link from 'next/link';
 import {useRouter, useSearchParams} from 'next/navigation';
-import {BarChart3, ClipboardList, History, IdCard, LayoutDashboard, LogOut, PawPrint, UserRound, Users} from 'lucide-react';
+import {Dialog} from '@base-ui/react/dialog';
+import {BarChart3, ClipboardList, Globe, History, IdCard, LayoutDashboard, LogOut, Menu, PawPrint, UserRound, Users} from 'lucide-react';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {DEPARTMENT_LABELS, ROLE_LABELS} from '@/lib/auth/redirects';
@@ -175,30 +177,114 @@ export default function AdminDashboardLayout({
         </main>
       </div>
 
-      {/* Mobile bottom nav */}
-      <nav
-        aria-label="Dashboard"
-        className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-ink/10 bg-white px-2 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] md:hidden"
-      >
-        {visibleTabs.map(item => {
-          const Icon = item.icon;
-          const active = isActive(item.tab);
-          return (
-            <Link
-              key={item.label}
-              href={hrefFor(item.tab)}
-              aria-current={active ? 'page' : undefined}
-              className={cn(
-                'flex min-w-16 flex-col items-center gap-1 px-2 py-1 text-[11px]',
-                active ? 'font-semibold text-ink' : 'text-ink-soft'
-              )}
-            >
-              <Icon size={20} />
-              {item.short ?? item.label}
-            </Link>
-          );
-        })}
-      </nav>
+      <MobileNav
+        tabs={visibleTabs}
+        isActive={isActive}
+        onLogout={handleLogout}
+        loggingOut={logoutMutation.isPending}
+      />
     </div>
+  );
+}
+
+/** Up to 5 slots fit a phone bar. With more tabs, the first 4 stay and the rest go into "More". */
+const BAR_SLOTS = 5;
+
+function MobileNav({
+  tabs,
+  isActive,
+  onLogout,
+  loggingOut
+}: {
+  tabs: Tab[];
+  isActive: (tab: string | null) => boolean;
+  onLogout: () => void;
+  loggingOut: boolean;
+}) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const overflow = tabs.length > BAR_SLOTS;
+  const barTabs = overflow ? tabs.slice(0, BAR_SLOTS - 1) : tabs;
+  const moreTabs = overflow ? tabs.slice(BAR_SLOTS - 1) : [];
+  const moreActive = moreTabs.some(t => isActive(t.tab));
+
+  const slotClass = (active: boolean) =>
+    cn(
+      'flex flex-1 flex-col items-center gap-1 rounded-lg py-1.5 text-[11px] transition-colors',
+      active ? 'font-semibold text-ink' : 'text-ink-soft active:bg-ink/5'
+    );
+
+  return (
+    <nav
+      aria-label="Dashboard"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-ink/10 bg-white px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom),8px)] md:hidden"
+    >
+      {barTabs.map(item => {
+        const Icon = item.icon;
+        const active = isActive(item.tab);
+        return (
+          <Link key={item.label} href={hrefFor(item.tab)} aria-current={active ? 'page' : undefined} className={slotClass(active)}>
+            <Icon size={20} strokeWidth={active ? 2.25 : 1.75} />
+            {item.short ?? item.label}
+          </Link>
+        );
+      })}
+
+      {overflow ? (
+        <Dialog.Root open={moreOpen} onOpenChange={setMoreOpen}>
+          <Dialog.Trigger className={slotClass(moreActive)} aria-current={moreActive ? 'page' : undefined}>
+            <Menu size={20} strokeWidth={moreActive ? 2.25 : 1.75} />
+            More
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Backdrop className="neko-dash fixed inset-0 z-50 bg-ink/30 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 md:hidden" />
+            <Dialog.Popup className="neko-dash fixed inset-x-0 bottom-0 z-50 rounded-t-2xl bg-white px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] text-ink transition-transform duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] data-[ending-style]:translate-y-full data-[starting-style]:translate-y-full motion-reduce:transition-none md:hidden">
+              <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink/15" />
+              <Dialog.Title className="px-3 pb-2 text-[13px] font-medium text-ink-muted">More</Dialog.Title>
+              <ul>
+                {moreTabs.map(item => {
+                  const Icon = item.icon;
+                  const active = isActive(item.tab);
+                  return (
+                    <li key={item.label}>
+                      <Link
+                        href={hrefFor(item.tab)}
+                        onClick={() => setMoreOpen(false)}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn(
+                          'flex items-center gap-3 rounded-lg px-3 py-3 text-[16px]',
+                          active ? 'bg-cream font-medium' : 'active:bg-ink/5'
+                        )}
+                      >
+                        <Icon size={20} strokeWidth={1.75} className="text-ink-muted" />
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="mt-2 border-t border-ink/10 pt-2">
+                <Link
+                  href="/"
+                  onClick={() => setMoreOpen(false)}
+                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] text-ink-soft active:bg-ink/5"
+                >
+                  <Globe size={20} strokeWidth={1.75} className="text-ink-muted" />
+                  View public site
+                </Link>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  disabled={loggingOut}
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-[15px] text-ink-soft active:bg-ink/5 disabled:opacity-50"
+                >
+                  <LogOut size={20} strokeWidth={1.75} className="text-ink-muted" />
+                  {loggingOut ? 'Logging out…' : 'Log out'}
+                </button>
+              </div>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      ) : null}
+    </nav>
   );
 }

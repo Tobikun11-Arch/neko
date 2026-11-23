@@ -37,7 +37,7 @@ export function GuardianApplicationsPanel() {
         <Panel>
           <p className="px-5 py-6 text-[15px] text-ink-soft">
             You haven&apos;t applied yet.{' '}
-            <Link href="/#animals" className="font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
+            <Link href="/dashboard?tab=animals" className="font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
               Meet the animals
             </Link>
           </p>

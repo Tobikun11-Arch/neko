@@ -8,6 +8,10 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSuccess: async () => {
+      // the public header's "signed in last time" hint (see HeaderAccount)
+      try {
+        localStorage.removeItem('neko:dashboard');
+      } catch {}
       await queryClient.invalidateQueries({queryKey: meQueryKey});
       await queryClient.resetQueries({queryKey: meQueryKey});
     }
