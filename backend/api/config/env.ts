@@ -20,7 +20,14 @@ const envSchema = z.object({
   // Cloud storage for animal photos and guardian documents (local disk when unset)
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
-  CLOUDINARY_API_SECRET: z.string().optional()
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  // Public site URL, used for Xendit's "back to Neko" links after paying
+  FRONTEND_URL: z.string().optional(),
+  // Xendit donations (Dashboard → Settings → API keys / Webhooks). Donations are off when unset.
+  XENDIT_SECRET_KEY: z.string().optional(),
+  XENDIT_CALLBACK_TOKEN: z.string().optional(),
+  // Google sign-in for Pet Guardians (Google Cloud Console → Credentials → OAuth client ID). Off when unset.
+  GOOGLE_CLIENT_ID: z.string().optional()
 });
 
 const parsed = envSchema.safeParse(process.env);

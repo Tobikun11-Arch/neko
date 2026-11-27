@@ -6,6 +6,7 @@ import {
   resendVerificationDto,
   verifyDto,
   loginDto,
+  googleLoginDto,
   refreshDto,
   forgotPasswordDto,
   resetPasswordDto,
@@ -36,6 +37,7 @@ router.post(
   authController.resendVerification
 );
 router.post('/login', authLimiter, validate(loginDto), authController.login);
+router.post('/google', authLimiter, validate(googleLoginDto), authController.google);
 
 router.post(
   '/forgot-password',

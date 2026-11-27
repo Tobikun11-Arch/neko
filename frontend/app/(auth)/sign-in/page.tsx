@@ -16,6 +16,7 @@ import {
   AuthMessage,
   PasswordInput
 } from '@/components/auth/AuthUI';
+import {GoogleSignInButton} from '@/components/auth/GoogleSignInButton';
 
 export default function SignInPage() {
   const [email, setEmail] = useState('');
@@ -93,6 +94,8 @@ export default function SignInPage() {
           Log in
         </AuthButton>
       </form>
+
+      <GoogleSignInButton />
 
       <AuthFooter>
         Want to adopt? <AuthLink href="/sign-up">Become a Pet Guardian</AuthLink>

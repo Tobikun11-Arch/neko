@@ -65,6 +65,12 @@ export function describeActivity(entry: ActivityEntry): string {
       return `rejected the application of ${target}`;
     case 'application.completed':
       return `completed the adoption: ${entry.targetLabel ?? 'an animal'}`;
+    case 'campaign.created':
+      return `started the fundraiser "${entry.targetLabel ?? 'a fundraiser'}"`;
+    case 'campaign.updated':
+      return `updated the fundraiser "${entry.targetLabel ?? 'a fundraiser'}"`;
+    case 'campaign.closed':
+      return `closed the fundraiser "${entry.targetLabel ?? 'a fundraiser'}"`;
     default:
       return 'made a change';
   }

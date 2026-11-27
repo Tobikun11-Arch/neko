@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import {randomUUID} from 'crypto';
+import {randomBytes, randomUUID} from 'crypto';
 import {env} from '../config/env';
 import {userRepository} from '../repositories/user.repository';
 import {adminRepository} from '../repositories/admin.repository';
@@ -14,6 +14,7 @@ import {AccountType, Role} from '../constants/roles';
 import {AdminDocument} from '../models/Admin.model';
 import {UserDocument} from '../models/User.model';
 import {auditService} from './audit.service';
+import {googleService} from './google.service';
 
 type Account = UserDocument | AdminDocument;
 
@@ -377,6 +378,62 @@ export const authService = {
     }
 
     return {accessToken, refreshToken, user: account, userType, role};
+  },
+
+  /**
+   * "Sign in with Google" for Pet Guardians. Finds the guardian by Google id, then
+   * by email (linking the Google account), or creates a new verified guardian.
+   * Shelter accounts can't use it: they keep logging in with their password.
+   */
+  async loginWithGoogle(credential: string, meta: SessionMeta = {}) {
+    const profile = await googleService.verifyIdToken(credential);
+
+    const admin = await adminRepository.findByEmailOrUsername(profile.email);
+    if (admin) {
+      throw new ApiError(
+        403,
+        ErrorCodes.USE_PASSWORD_LOGIN,
+        'Shelter accounts log in with their email and password'
+      );
+    }
+
+    let user = await userRepository.findByGoogleId(profile.googleId);
+    let created = false;
+
+    if (!user) {
+      const byEmail = await userRepository.findByEmail(profile.email);
+      if (byEmail) {
+        if (byEmail.googleId && byEmail.googleId !== profile.googleId) {
+          throw new ApiError(409, ErrorCodes.ACCOUNT_EXISTS, 'This email is linked to a different Google account');
+        }
+        user = await userRepository.linkGoogle(byEmail.id as string, profile.googleId);
+      } else {
+        // a random password nobody knows; the guardian can set one later with "Forgot password"
+        const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 12);
+        user = await userRepository.create({
+          firstName: profile.firstName,
+          lastName: profile.lastName,
+          email: profile.email,
+          passwordHash,
+          isVerified: true,
+          googleId: profile.googleId
+        });
+        created = true;
+      }
+    }
+
+    if (!user) {
+      throw new ApiError(401, ErrorCodes.GOOGLE_TOKEN_INVALID, 'Google sign-in failed');
+    }
+
+    const role: Role = 'pet_guardian';
+    const {accessToken, refreshToken} = await createSessionAndIssueTokens(
+      {id: user.id as string, role},
+      'user',
+      {meta}
+    );
+
+    return {accessToken, refreshToken, user, userType: 'user' as const, role, created};
   },
 
   async refreshAccessToken(refreshToken: string, meta: SessionMeta = {}) {

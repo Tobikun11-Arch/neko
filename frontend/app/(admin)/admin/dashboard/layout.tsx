@@ -4,7 +4,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {Dialog} from '@base-ui/react/dialog';
-import {BarChart3, ClipboardList, Globe, History, IdCard, LayoutDashboard, LogOut, Menu, PawPrint, UserRound, Users} from 'lucide-react';
+import {BarChart3, ClipboardList, Globe, HandHeart, History, IdCard, LayoutDashboard, LogOut, Menu, PawPrint, UserRound, Users} from 'lucide-react';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {DEPARTMENT_LABELS, ROLE_LABELS} from '@/lib/auth/redirects';
@@ -30,6 +30,7 @@ const TABS: Tab[] = [
   {label: 'Animals', tab: 'animals', icon: PawPrint, visible: u => canUse(u, 'rescue') || canUse(u, 'veterinary')},
   {label: 'Verification', tab: 'guardians', icon: IdCard, short: 'Verify', visible: u => canUse(u, 'adoption')},
   {label: 'Applications', tab: 'applications', icon: ClipboardList, short: 'Apps', visible: u => canUse(u, 'adoption')},
+  {label: 'Donations', tab: 'donations', icon: HandHeart, short: 'Give', visible: u => canUse(u, 'donations')},
   {label: 'Reports', tab: 'reports', icon: BarChart3, visible: u => canUse(u, 'admin')},
   {label: 'Accounts', tab: 'accounts', icon: Users, visible: isSuperAdmin},
   {label: 'Activity log', tab: 'activity', icon: History, short: 'Activity', visible: isSuperAdmin},
@@ -47,6 +48,7 @@ type AdminDashboardLayoutProps = {
   guardians?: React.ReactNode;
   applications?: React.ReactNode;
   reports?: React.ReactNode;
+  donations?: React.ReactNode;
 };
 
 export default function AdminDashboardLayout({
@@ -57,7 +59,8 @@ export default function AdminDashboardLayout({
   animals,
   guardians,
   applications,
-  reports
+  reports,
+  donations
 }: AdminDashboardLayoutProps) {
   const searchParams = useSearchParams();
   const tab = searchParams.get('tab');
@@ -77,7 +80,8 @@ export default function AdminDashboardLayout({
     animals,
     guardians,
     applications,
-    reports
+    reports,
+    donations
   };
   const slotByTab = Object.fromEntries(
     Object.entries(slots).filter(([key]) => allowed.has(key))

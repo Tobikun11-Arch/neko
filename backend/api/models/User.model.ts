@@ -25,6 +25,8 @@ export interface UserDocument extends BaseUserDocument {
   verificationNote: string;
   verifiedAt: Date | null;
   verifiedBy: mongoose.Types.ObjectId | null;
+  /** Google account id ("sub"), set when the guardian signs in with Google */
+  googleId: string | null;
 }
 
 const fileSchema = new Schema<StoredFile>(
@@ -47,7 +49,10 @@ UserSchema.add({
   verificationSubmittedAt: {type: Date, default: null},
   verificationNote: {type: String, default: ''},
   verifiedAt: {type: Date, default: null},
-  verifiedBy: {type: Schema.Types.ObjectId, ref: 'Admin', default: null}
+  verifiedBy: {type: Schema.Types.ObjectId, ref: 'Admin', default: null},
+  googleId: {type: String, default: null}
 });
+
+UserSchema.index({googleId: 1}, {unique: true, partialFilterExpression: {googleId: {$type: 'string'}}});
 
 export const UserModel = mongoose.model<UserDocument>('User', UserSchema, 'users');

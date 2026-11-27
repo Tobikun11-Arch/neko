@@ -6,6 +6,16 @@ export const userRepository = {
 
   findById: (id: string) => UserModel.findById(id).exec(),
 
+  findByGoogleId: (googleId: string) => UserModel.findOne({googleId}).exec(),
+
+  /** Links a Google account; Google already proved the email, so it counts as verified */
+  linkGoogle: (userId: string, googleId: string) =>
+    UserModel.findByIdAndUpdate(
+      userId,
+      {googleId, isVerified: true, verificationCode: null, verificationExpiry: null},
+      {new: true}
+    ).exec(),
+
   listAll: () => UserModel.find({}).exec(),
 
   countAll: () => UserModel.countDocuments({}).exec(),

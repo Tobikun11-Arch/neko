@@ -71,6 +71,12 @@ export async function login(params: {email: string; password: string}) {
   return res.data;
 }
 
+/** Sign in (or sign up) a Pet Guardian with the ID token from "Sign in with Google" */
+export async function loginWithGoogle(credential: string) {
+  const res = await httpClient.post<LoginResponse & {created: boolean}>('/auth/google', {credential});
+  return res.data;
+}
+
 export async function logout() {
   const res = await httpClient.post<LogoutResponse>('/auth/logout');
   return res.data;

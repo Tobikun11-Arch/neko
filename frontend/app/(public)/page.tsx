@@ -5,16 +5,14 @@ import {NekoLogo} from '@/components/neko/Logo';
 import {Polaroid} from '@/components/neko/Polaroid';
 import {ScrollCat} from '@/components/neko/ScrollCat';
 import {StoryTimeline} from '@/components/neko/StoryTimeline';
-import {ANIMALS, CAMPAIGN, HERO_PHOTO, SHELTER, STORY, peso} from '@/lib/mock/neko';
+import {DonateSection} from '@/components/neko/DonateSection';
+import {HERO_PHOTO, SHELTER, STORY} from '@/lib/mock/neko';
 
-// Tanza, Cavite on OpenStreetMap — placeholder until the Maps API integration
+// Google Maps embed pinned on the CvSU Tanza Campus in Bagtas (no API key needed for a place search embed)
 const MAP_SRC =
-  'https://www.openstreetmap.org/export/embed.html?bbox=120.815%2C14.355%2C120.905%2C14.420&layer=mapnik&marker=14.3944%2C120.8531';
+  'https://www.google.com/maps?q=Cavite+State+University+Tanza+Campus,+Bagtas,+Tanza,+Cavite&z=16&output=embed';
 
 export default function HomePage() {
-  const mochi = ANIMALS.find(a => a.id === CAMPAIGN.animalId)!;
-  const percent = Math.round((CAMPAIGN.raised / CAMPAIGN.goal) * 100);
-
   return (
     <>
       <ScrollCat />
@@ -41,7 +39,7 @@ export default function HomePage() {
                 href="/#donate"
                 className="text-base font-semibold text-ink underline decoration-ember decoration-2 underline-offset-[6px] hover:text-ember"
               >
-                Help pay for Mochi&apos;s surgery
+                Give to a rescue
               </Link>
             </div>
             <p className="mt-10 max-w-md text-[15px] text-ink-soft">
@@ -91,65 +89,16 @@ export default function HomePage() {
       {/* Story */}
       <StoryTimeline story={STORY} />
 
-      {/* Donate */}
-      <section id="donate" className="scroll-mt-16 bg-cream py-20 lg:py-28">
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
-          <div className="lg:order-2">
-            <Polaroid
-              src={mochi.photo}
-              alt={mochi.alt}
-              caption="Mochi, the night before her vet visit"
-              tilt={1.5}
-              sizes="(min-width: 1024px) 380px, 80vw"
-              className="mx-auto max-w-sm"
-            />
-          </div>
-          <div className="lg:order-1">
-            <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
-              {CAMPAIGN.title}
-            </h2>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-soft">{CAMPAIGN.story}</p>
-
-            <div className="mt-10 max-w-lg">
-              <div className="flex items-baseline justify-between">
-                <p className="font-display text-3xl font-semibold">{peso(CAMPAIGN.raised)}</p>
-                <p className="text-[15px] text-ink-soft">of {peso(CAMPAIGN.goal)}</p>
-              </div>
-              <div
-                role="progressbar"
-                aria-label="Mochi's surgery fund"
-                aria-valuenow={percent}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="mt-3 h-3 overflow-hidden rounded-full bg-paper"
-              >
-                <div className="h-full rounded-full bg-ember" style={{width: `${percent}%`}} />
-              </div>
-              <p className="mt-3 text-[15px] text-ink-soft">
-                {CAMPAIGN.donors} people have given · closes {CAMPAIGN.closesOn}
-              </p>
-            </div>
-
-            <div className="mt-9 flex flex-wrap items-center gap-6">
-              {/* TODO: open Xendit checkout for this campaign */}
-              <Link
-                href="/sign-up"
-                className="rounded-full bg-ember px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-ink"
-              >
-                Give to Mochi&apos;s fund
-              </Link>
-              <p className="text-[15px] text-ink-soft">GCash, Maya, or card</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Donate (live fundraiser, paid through Xendit) */}
+      <DonateSection />
 
       {/* Where they came from */}
       <section className="py-20 lg:py-28">
         <div className="mx-auto grid max-w-6xl items-start gap-12 px-5 sm:px-8 lg:grid-cols-[1.3fr_1fr]">
           <div className="overflow-hidden rounded-sm border border-ink/15 bg-cream lg:sticky lg:top-24">
             <iframe
-              title="Map of Tanza, Cavite where Neko's animals were found"
+              title="Map of the Cavite State University Tanza Campus in Bagtas, Tanza"
+              referrerPolicy="no-referrer-when-downgrade"
               src={MAP_SRC}
               loading="lazy"
               className="h-[360px] w-full sm:h-[440px]"

@@ -20,7 +20,26 @@ function getSessionMeta(req: Request) {
   };
 }
 
+function setSessionCookies(res: Response, accessToken: string, refreshToken: string) {
+  res.cookie(ACCESS_TOKEN_COOKIE, accessToken, {...COOKIE_OPTIONS, maxAge: 15 * 60 * 1000});
+  res.cookie(REFRESH_TOKEN_COOKIE, refreshToken, {...COOKIE_OPTIONS, maxAge: 7 * 24 * 60 * 60 * 1000});
+}
+
 export const authController = {
+  async google(req: Request, res: Response, next: NextFunction) {
+    try {
+      const {accessToken, refreshToken, user, userType, role, created} =
+        await authService.loginWithGoogle(req.body.credential, getSessionMeta(req));
+      setSessionCookies(res, accessToken, refreshToken);
+      res.status(200).json({
+        user: {id: String(user._id), email: user.email, type: userType, role},
+        created
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
   async me(req: Request, res: Response, next: NextFunction) {
     try {
       if (!req.auth) {

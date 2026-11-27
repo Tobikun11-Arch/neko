@@ -144,6 +144,40 @@ You need an email service to send verification and password reset emails.
 
 ---
 
+## 5. Xendit (Online Donations)
+
+Leave these empty and the homepage says "Online giving opens soon". Start in **Test mode** (toggle at the top of the dashboard) so no real money moves.
+
+1. Sign up at [dashboard.xendit.co](https://dashboard.xendit.co/register) (choose the Philippines)
+2. **Settings → API keys → Generate secret key**
+   - Permission: **Money-in → Write**
+   - Copy it into `backend/.env` as `XENDIT_SECRET_KEY` (test keys start with `xnd_development_`)
+3. **Settings → Webhooks**
+   - Copy the **Verification token** into `backend/.env` as `XENDIT_CALLBACK_TOKEN`
+   - Under **Invoices → Invoice paid**, set the URL to `https://<your-backend>/api/donations/webhook/xendit`
+   - Click **Test and save**. Xendit can't reach `localhost`: use your deployed backend, or a tunnel such as `ngrok http 5000`
+4. Set `FRONTEND_URL` in `backend/.env` to where donors should land after paying (e.g. `http://localhost:3000`)
+
+---
+
+## 6. Google Sign-In (Pet Guardians)
+
+Leave it empty and the "Continue with Google" button is hidden.
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com/) and create a project
+2. **APIs & Services → OAuth consent screen**: choose **External**, fill in the app name and your email, and add yourself under **Test users**
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**
+   - Application type: **Web application**
+   - Authorized JavaScript origins: `http://localhost:3000` and your deployed frontend URL (no trailing slash)
+   - No redirect URI is needed (the button uses a popup)
+4. Copy the **Client ID** (ends in `.apps.googleusercontent.com`) into **both**:
+   - `backend/.env` → `GOOGLE_CLIENT_ID`
+   - `frontend/.env` → `NEXT_PUBLIC_GOOGLE_CLIENT_ID`
+
+The Client ID is public, not a secret. You don't need the client secret.
+
+---
+
 ## Quick Reference
 
 | Credential | Where to get it |
@@ -154,3 +188,5 @@ You need an email service to send verification and password reset emails.
 | SMTP (Resend) | [resend.com](https://resend.com/) — free tier |
 | SMTP (Mailtrap) | [mailtrap.io](https://mailtrap.io/) — local testing |
 | Vercel | [vercel.com](https://vercel.com/) — deploy frontend + backend |
+| Xendit | [dashboard.xendit.co](https://dashboard.xendit.co/) → Settings → API keys / Webhooks |
+| Google Client ID | [Google Cloud Console](https://console.cloud.google.com/) → Credentials → OAuth client ID |

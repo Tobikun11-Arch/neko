@@ -30,6 +30,11 @@ export const resendVerificationDto = z.object({
   email: z.string().email()
 });
 
+export const googleLoginDto = z.object({
+  credential: z.string().min(20, 'Missing Google credential').max(4096)
+});
+export type GoogleLoginDto = z.infer<typeof googleLoginDto>;
+
 export const loginDto = z.object({
   email: z.string().min(1),
   password: z.string().min(1)

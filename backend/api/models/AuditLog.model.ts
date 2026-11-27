@@ -19,7 +19,10 @@ export const AUDIT_ACTIONS = [
   'application.status_changed',
   'application.approved',
   'application.rejected',
-  'application.completed'
+  'application.completed',
+  'campaign.created',
+  'campaign.updated',
+  'campaign.closed'
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

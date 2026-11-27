@@ -42,6 +42,11 @@ export function csrfProtection(
     return next();
   }
 
+  // Xendit's server calls this, not a browser; it is checked with the callback token instead
+  if (req.path === '/api/donations/webhook/xendit') {
+    return next();
+  }
+
   const cookieToken = req.cookies?.[CSRF_COOKIE] as string | undefined;
   const headerToken = req.headers['x-csrf-token'] as string | undefined;
 

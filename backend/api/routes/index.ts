@@ -4,6 +4,7 @@ import staffRoutes from './staff.routes';
 import superAdminRoutes from './superAdmin.routes';
 import shelterRoutes from './shelter.routes';
 import guardianRoutes from './guardian.routes';
+import donationRoutes from './donation.routes';
 import {animalController} from '../controllers/animal.controller';
 import {apiLimiter} from '../middleware/rateLimit';
 import {createHandler} from 'graphql-http/lib/use/express';
@@ -16,6 +17,7 @@ router.use('/staff', staffRoutes);
 router.use('/super-admin', superAdminRoutes);
 router.use('/shelter', shelterRoutes);
 router.use('/guardian', guardianRoutes);
+router.use('/donations', donationRoutes);
 
 // Public site (no account needed)
 // GraphQL: read-only queries for the homepage and animal pages (POST, or GET ?query=)

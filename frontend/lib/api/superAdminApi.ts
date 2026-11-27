@@ -22,7 +22,10 @@ export type AuditAction =
   | 'application.status_changed'
   | 'application.approved'
   | 'application.rejected'
-  | 'application.completed';
+  | 'application.completed'
+  | 'campaign.created'
+  | 'campaign.updated'
+  | 'campaign.closed';
 
 export type ActivityEntry = {
   id: string;

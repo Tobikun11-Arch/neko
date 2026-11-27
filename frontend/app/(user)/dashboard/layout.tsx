@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {useRouter, useSearchParams} from 'next/navigation';
-import {ClipboardList, Home, LogOut, PawPrint, UserRound, IdCard} from 'lucide-react';
+import {ClipboardList, HandHeart, Home, LogOut, PawPrint, UserRound, IdCard} from 'lucide-react';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {NekoLogo} from '@/components/neko/Logo';
@@ -13,6 +13,7 @@ const TABS = [
   {label: 'Animals', tab: 'animals', icon: PawPrint},
   {label: 'Profile', tab: 'profile', icon: IdCard},
   {label: 'Applications', tab: 'applications', icon: ClipboardList, short: 'Apps'},
+  {label: 'Donations', tab: 'donations', icon: HandHeart, short: 'Give'},
   {label: 'My account', tab: 'account', icon: UserRound, short: 'Me'}
 ] as const;
 
@@ -24,16 +25,17 @@ type DashboardLayoutProps = {
   animals?: React.ReactNode;
   applications?: React.ReactNode;
   account?: React.ReactNode;
+  donations?: React.ReactNode;
 };
 
 /** Pet Guardian dashboard */
-export default function DashboardLayout({children, profile, animals, applications, account}: DashboardLayoutProps) {
+export default function DashboardLayout({children, profile, animals, applications, account, donations}: DashboardLayoutProps) {
   const tab = useSearchParams().get('tab');
   const router = useRouter();
   const logoutMutation = useLogout();
   const {data: me} = useMeQuery();
 
-  const slotByTab: Record<string, React.ReactNode | undefined> = {profile, animals, applications, account};
+  const slotByTab: Record<string, React.ReactNode | undefined> = {profile, animals, applications, account, donations};
   const content = tab && slotByTab[tab] ? slotByTab[tab] : children;
   const isActive = (itemTab: string | null) => (itemTab === null ? !tab || !slotByTab[tab] : tab === itemTab);
 

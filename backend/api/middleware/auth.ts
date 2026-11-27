@@ -48,6 +48,22 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   }
 }
 
+/**
+ * Reads the session if there is a valid one, but lets anonymous requests through
+ * (e.g. donations: anyone can give, signed-in guardians get it in their history).
+ */
+export function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  const token = req.cookies?.[ACCESS_TOKEN_COOKIE] as string | undefined;
+  if (token) {
+    try {
+      req.auth = jwt.verify(token, env.JWT_SECRET) as JwtPayload;
+    } catch {
+      // expired or invalid: treat as anonymous
+    }
+  }
+  next();
+}
+
 export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
   if (!req.auth) {
     return next(new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated'));

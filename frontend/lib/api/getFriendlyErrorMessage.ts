@@ -75,6 +75,18 @@ export function getFriendlyErrorMessage(
         return 'You do not have access to do this.';
       case 'RATE_LIMIT_EXCEEDED':
         return 'Too many requests. Please wait a moment and try again.';
+      case 'USE_PASSWORD_LOGIN':
+        return 'Shelter accounts log in with their email and password, not Google.';
+      case 'GOOGLE_TOKEN_INVALID':
+        return 'Google sign-in did not go through. Please try again.';
+      case 'GOOGLE_NOT_CONFIGURED':
+        return 'Google sign-in is not available right now. Use your email and password.';
+      case 'PAYMENTS_NOT_CONFIGURED':
+        return 'Online donations are not available yet. Please try again later.';
+      case 'PAYMENT_FAILED':
+        return 'We could not open the payment page. Please try again.';
+      case 'CAMPAIGN_CLOSED':
+        return 'This fundraiser has closed. Thank you for wanting to help!';
       case 'NETWORK_ERROR':
         return 'Network error. Please check your connection and try again.';
       default:

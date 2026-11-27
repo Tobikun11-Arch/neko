@@ -14,6 +14,7 @@ import {
   AuthMessage,
   PasswordInput
 } from '@/components/auth/AuthUI';
+import {GoogleSignInButton} from '@/components/auth/GoogleSignInButton';
 import {PasswordChecklist, isPasswordValid} from '@/components/auth/PasswordChecklist';
 import {toast} from 'sonner';
 
@@ -145,6 +146,8 @@ export default function SignUpPage() {
           Create account
         </AuthButton>
       </form>
+
+      <GoogleSignInButton context="signup" />
 
       <AuthFooter>
         Already have an account? <AuthLink href="/sign-in">Log in</AuthLink>
