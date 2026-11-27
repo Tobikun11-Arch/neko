@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import {useDonationStatus} from '@/lib/hooks/donations/useDonations';
+import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {peso} from '@/lib/mock/neko';
 
 /** Where Xendit sends the donor back to after paying (or cancelling) */
@@ -11,6 +12,12 @@ export function DonationThanks() {
   const id = params.get('donation');
   const cancelled = params.get('failed') === '1';
   const {data, isLoading, error} = useDonationStatus(id);
+  // Pet Guardians go back to their dashboard; visitors without an account to the homepage
+  const {data: me} = useMeQuery();
+  const isGuardian = me?.user.type === 'user';
+  const back = isGuardian
+    ? {href: '/dashboard?tab=donations', label: 'Back to my donations'}
+    : {href: '/#donate', label: 'Back to the fundraiser'};
 
   let heading: string;
   let body: string;
@@ -29,7 +36,7 @@ export function DonationThanks() {
     body = 'We’re waiting for the payment provider to confirm. Some payments (like bank transfers) take a few minutes; this page will update.';
   } else {
     heading = 'The payment didn’t go through';
-    body = 'You were not charged. You can try again from the homepage whenever you like.';
+    body = 'You were not charged. You can try again whenever you like.';
   }
 
   return (
@@ -38,10 +45,10 @@ export function DonationThanks() {
         <h1 className="font-display text-5xl font-semibold tracking-tight sm:text-6xl">{heading}</h1>
         <p className="mt-6 text-lg leading-relaxed text-ink-soft">{body}</p>
         <Link
-          href="/#donate"
+          href={back.href}
           className="mt-10 inline-block rounded-full bg-ember px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-ink"
         >
-          Back to the fundraiser
+          {back.label}
         </Link>
       </div>
     </section>

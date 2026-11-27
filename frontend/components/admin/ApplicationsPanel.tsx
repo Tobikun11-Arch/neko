@@ -1,5 +1,6 @@
 'use client';
 
+import {confirmDialog} from '@/components/neko/ConfirmDialog';
 import {useState} from 'react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
@@ -270,8 +271,13 @@ function ApplicationActions({
     });
   };
 
-  const complete = () => {
-    if (!window.confirm(`Confirm ${animalName} went home and the agreement is signed? This closes other applications for ${animalName}.`)) return;
+  const complete = async () => {
+    const ok = await confirmDialog({
+      title: `Mark ${animalName} as adopted?`,
+      description: `Only do this once ${animalName} has gone home and the agreement is signed. Any other applications for ${animalName} will be closed.`,
+      confirmLabel: 'Mark adopted'
+    });
+    if (!ok) return;
     setError(null);
     action.mutate({kind: 'complete', id}, {onSuccess: () => toast.success(`${animalName} is officially adopted`), onError: fail});
   };

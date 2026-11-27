@@ -1,5 +1,6 @@
 'use client';
 
+import {confirmDialog} from '@/components/neko/ConfirmDialog';
 import {useState} from 'react';
 import Link from 'next/link';
 import {useMyApplications, useWithdrawApplication} from '@/lib/hooks/guardian/useGuardian';
@@ -16,8 +17,15 @@ export function GuardianApplicationsPanel() {
   const withdraw = useWithdrawApplication();
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const doWithdraw = (id: string, name: string) => {
-    if (!window.confirm(`Withdraw your application for ${name}?`)) return;
+  const doWithdraw = async (id: string, name: string) => {
+    const ok = await confirmDialog({
+      title: `Withdraw your application for ${name}?`,
+      description: 'The shelter stops reviewing it. You can apply again later if they are still available.',
+      confirmLabel: 'Withdraw',
+      cancelLabel: 'Keep it',
+      tone: 'danger'
+    });
+    if (!ok) return;
     setActionError(null);
     withdraw.mutate(id, {
       onSuccess: () => toast.success(`Application for ${name} withdrawn`),

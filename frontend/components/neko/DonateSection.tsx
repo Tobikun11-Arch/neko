@@ -101,7 +101,11 @@ export function DonateSection() {
           </div>
 
           {!campaign.open ? (
-            <p className="mt-9 font-hand text-xl text-ink-soft">This fundraiser is closed. Thank you to everyone who gave.</p>
+            <p className="mt-9 font-hand text-xl text-ink-soft">
+              {campaign.goalReachedAt
+                ? 'We reached the goal! Thank you to everyone who gave.'
+                : 'This fundraiser is closed. Thank you to everyone who gave.'}
+            </p>
           ) : (
             <DonateForm campaignId={campaign.id} paymentsEnabled={Boolean(data?.paymentsEnabled)} />
           )}

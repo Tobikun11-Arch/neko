@@ -4,6 +4,7 @@ import './globals.css';
 import {cn} from '@/lib/utils';
 import ReactQueryProvider from '@/lib/provider/ReactQueryProvider';
 import {NekoToaster} from '@/components/neko/NekoToaster';
+import {ConfirmHost} from '@/components/neko/ConfirmDialog';
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
@@ -86,6 +87,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ReactQueryProvider>{children}</ReactQueryProvider>
         <NekoToaster />
+        <ConfirmHost />
       </body>
     </html>
   );

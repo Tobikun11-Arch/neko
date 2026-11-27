@@ -16,6 +16,8 @@ export type Campaign = {
   status: CampaignStatus;
   /** active and not past its closing date */
   open: boolean;
+  /** set when paid donations reached the goal (the fundraiser then closed itself) */
+  goalReachedAt: string | null;
   /** null = general fund for all the animals */
   animal: {id: string; name: string; photo: string | null} | null;
   /** uploaded cover photo */

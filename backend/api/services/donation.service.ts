@@ -8,6 +8,8 @@ import {userRepository} from '../repositories/user.repository';
 import {xenditService, XenditInvoiceCallback} from './xendit.service';
 import {auditService} from './audit.service';
 import {storageService} from './storage.service';
+import {emailService} from './email.service';
+import {noticeEmailTemplate} from '../templates/noticeEmail';
 import {CreateCampaignDto, CreateDonationDto, UpdateCampaignDto} from '../dtos/donation.dto';
 import {ApiError} from '../utils/error';
 import {ErrorCodes} from '../constants/errorCodes';
@@ -25,7 +27,11 @@ function siteUrl() {
 }
 
 function isOpen(c: CampaignDocument) {
-  return c.status === 'active' && (!c.closesOn || c.closesOn.getTime() >= Date.now());
+  return (
+    c.status === 'active' &&
+    c.raised < c.goal &&
+    (!c.closesOn || c.closesOn.getTime() >= Date.now())
+  );
 }
 
 async function animalFor(c: CampaignDocument) {
@@ -46,6 +52,7 @@ async function toCampaign(c: CampaignDocument) {
     closesOn: c.closesOn,
     status: c.status,
     open: isOpen(c),
+    goalReachedAt: c.goalReachedAt,
     animal,
     photo: c.photo,
     /** what to show: the uploaded photo, else the animal's */
@@ -85,9 +92,56 @@ async function animalIdOf(v: string | null | undefined) {
   return new mongoose.Types.ObjectId(a.id as string);
 }
 
+/**
+ * When paid donations reach the goal: close the fundraiser and email every donor
+ * a thank-you. Awaited (not fire-and-forget) because on Vercel the function can
+ * stop as soon as the webhook response is sent. A failed email is logged, never thrown,
+ * so Xendit still gets its 200 and doesn't retry the payment.
+ */
+async function closeAndThankIfGoalReached(campaignId: mongoose.Types.ObjectId) {
+  const campaign = await campaignRepository.closeIfGoalReached(campaignId);
+  if (!campaign) return;
+  logger.info({campaignId: String(campaignId), raised: campaign.raised}, 'Fundraiser reached its goal and closed');
+
+  const donors = await donationRepository.paidDonorsOf(campaignId);
+  const results = await Promise.allSettled(
+    donors.map(d => {
+      const tpl = noticeEmailTemplate({
+        recipientName: d.name || 'friend',
+        subject: `We did it: ${campaign.title} is fully funded`,
+        heading: 'Fully funded. Thank you.',
+        lines: [
+          `"${campaign.title}" reached its goal of ₱${campaign.goal.toLocaleString('en-PH')}, so we've closed the fundraiser.`,
+          `You gave ₱${d.total.toLocaleString('en-PH')}. Together, ${campaign.donorCount} people raised ₱${campaign.raised.toLocaleString('en-PH')}.`,
+          'Every peso goes to the animals. We will post an update once the money is put to work.',
+          'Thank you for helping the strays of Tanza.'
+        ]
+      });
+      return emailService.sendEmail({to: d._id, ...tpl});
+    })
+  );
+  const failed = results.filter(r => r.status === 'rejected').length;
+  if (failed) logger.warn({campaignId: String(campaignId), failed, total: donors.length}, 'Some thank-you emails were not sent');
+}
+
+/**
+ * Safety net: closes (and thanks donors of) any fundraiser that is over its goal
+ * but still open, e.g. funded before auto-close existed. Runs when the homepage or
+ * the staff list loads; closeIfGoalReached makes sure it only happens once.
+ */
+async function closeFundedCampaigns() {
+  try {
+    const funded = await campaignRepository.listFundedButOpen();
+    for (const c of funded) await closeAndThankIfGoalReached(c._id as mongoose.Types.ObjectId);
+  } catch (err) {
+    logger.error({err}, 'Could not close funded fundraisers');
+  }
+}
+
 export const donationService = {
   // ----- public -----
   async current() {
+    await closeFundedCampaigns();
     const c = await campaignRepository.findCurrent();
     return {
       campaign: c ? await toCampaign(c) : null,
@@ -179,7 +233,10 @@ export const donationService = {
         paymentMethod: body.payment_channel || body.payment_method || null
       });
       // null means it was already counted (Xendit retries, or sends PAID then SETTLED)
-      if (settled) await campaignRepository.addPaid(settled.campaignId, settled.amount);
+      if (settled) {
+        await campaignRepository.addPaid(settled.campaignId, settled.amount);
+        await closeAndThankIfGoalReached(settled.campaignId);
+      }
       return;
     }
 
@@ -204,6 +261,7 @@ export const donationService = {
 
   // ----- shelter (Donations department) -----
   async list() {
+    await closeFundedCampaigns();
     const rows = await campaignRepository.list();
     return Promise.all(rows.map(toCampaign));
   },
@@ -242,7 +300,11 @@ export const donationService = {
     const data: Partial<CampaignDocument> = {};
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.story !== undefined) data.story = dto.story;
-    if (dto.goal !== undefined) data.goal = dto.goal;
+    if (dto.goal !== undefined) {
+      data.goal = dto.goal;
+      // a raised goal counts as a new target: thank donors again when it's reached
+      if (dto.goal > before.raised) data.goalReachedAt = null;
+    }
     if (dto.animalId !== undefined) data.animalId = await animalIdOf(dto.animalId);
     if (dto.closesOn !== undefined) data.closesOn = parseDate(dto.closesOn);
     if (dto.status !== undefined) data.status = dto.status;

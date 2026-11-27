@@ -40,7 +40,8 @@ const DONATION_LABELS: Record<DonationStatus, string> = {
 };
 const donationTone = (s: DonationStatus) => (s === 'paid' ? 'ok' : s === 'pending' ? 'warn' : 'off');
 
-const campaignState = (c: Campaign) => (c.open ? 'Open' : c.status === 'closed' ? 'Closed' : 'Past closing date');
+const campaignState = (c: Campaign) =>
+  c.open ? 'Open' : c.goalReachedAt ? 'Goal reached' : c.status === 'closed' ? 'Closed' : 'Past closing date';
 
 export function DonationsPanel() {
   const params = useSearchParams();

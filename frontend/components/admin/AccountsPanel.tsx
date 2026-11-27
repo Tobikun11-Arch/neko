@@ -1,5 +1,6 @@
 'use client';
 
+import {confirmDialog} from '@/components/neko/ConfirmDialog';
 import {useState} from 'react';
 import {Input} from '@/components/ui/input';
 import {
@@ -274,10 +275,15 @@ function AccountRow({
     }
   };
 
-  const toggleActive = () => {
+  const toggleActive = async () => {
     if (
       account.isActive &&
-      !window.confirm(`Deactivate ${account.firstName}? They are logged out and can't log in until reactivated.`)
+      !(await confirmDialog({
+        title: `Deactivate ${account.firstName}?`,
+        description: "They're logged out everywhere and can't log in until you reactivate them.",
+        confirmLabel: 'Deactivate',
+        tone: 'danger'
+      }))
     ) {
       return;
     }
@@ -293,8 +299,14 @@ function AccountRow({
     });
   };
 
-  const reset = () => {
-    if (!window.confirm(`Give ${account.firstName} a new temporary password? Their current password stops working.`)) {
+  const reset = async () => {
+    if (
+      !(await confirmDialog({
+        title: `Reset ${account.firstName}'s password?`,
+        description: 'They get a new temporary password and their current one stops working.',
+        confirmLabel: 'Reset password'
+      }))
+    ) {
       return;
     }
     run(async () => {

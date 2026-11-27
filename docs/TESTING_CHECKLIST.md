@@ -68,6 +68,12 @@ npm test
 - [ ] Ticking "Don't show my name" makes it show as **Anonymous** to staff
 - [ ] Cancel or close the checkout → the thanks page says the payment didn't go through, and the total is unchanged
 - [ ] In Xendit → Webhooks, **resend** the same paid callback → the total does **not** go up again
+- [ ] Pay while logged in as a Pet Guardian → the thanks page button says **Back to my donations** and opens the dashboard; logged out → **Back to the fundraiser** (homepage)
+- [ ] **Goal reached** (tip: make a fundraiser with a ₱100 goal and give ₱100 or more):
+  - it closes by itself: the homepage says "We reached the goal!", the form is gone, and staff see **Goal reached**
+  - every donor who left an email (and every logged-in guardian) gets one "fully funded" thank-you email showing their total; check the spam folder too
+  - resending the same paid webhook from Xendit does **not** send the emails again
+  - SMTP must be set on the Vercel backend, otherwise the emails are skipped and logged as "Some thank-you emails were not sent"
 - [ ] **Close fundraiser** → the homepage says it's closed and the form is gone; **Reopen** brings it back
 
 **Webhook problems?** Check the backend logs for `Xendit webhook with a wrong or missing callback token` (wrong `XENDIT_CALLBACK_TOKEN`). If nothing is logged at all, Xendit can't reach your URL (localhost: use ngrok).

@@ -16,6 +16,8 @@ export interface CampaignDocument extends mongoose.Document {
   photo: string | null;
   closesOn: Date | null;
   status: CampaignStatus;
+  /** set when paid donations reach the goal; the fundraiser closes itself then */
+  goalReachedAt: Date | null;
   createdBy: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -32,6 +34,7 @@ const CampaignSchema = new Schema<CampaignDocument>(
     photo: {type: String, default: null},
     closesOn: {type: Date, default: null},
     status: {type: String, enum: CAMPAIGN_STATUSES, default: 'active'},
+    goalReachedAt: {type: Date, default: null},
     createdBy: {type: Schema.Types.ObjectId, ref: 'Admin', required: true}
   },
   {timestamps: true}

@@ -69,7 +69,9 @@ export function GuardianDonationsPanel() {
                 {campaign.open ? (
                   <DonateForm campaignId={campaign.id} paymentsEnabled={Boolean(current.data?.paymentsEnabled)} />
                 ) : (
-                  <p className="mt-6 text-[15px] text-ink-soft">This fundraiser is closed.</p>
+                  <p className="mt-6 text-[15px] text-ink-soft">
+                    {campaign.goalReachedAt ? 'Fully funded. Thank you to everyone who gave!' : 'This fundraiser is closed.'}
+                  </p>
                 )}
               </div>
             </div>

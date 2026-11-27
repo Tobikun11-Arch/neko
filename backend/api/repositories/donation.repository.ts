@@ -9,8 +9,15 @@ export const campaignRepository = {
 
   findById: (id: string) => (validId(id) ? CampaignModel.findById(id).exec() : Promise.resolve(null)),
 
-  /** The newest open fundraiser (the one the homepage shows) */
-  findCurrent: () => CampaignModel.findOne({status: 'active'}).sort({createdAt: -1}).exec(),
+  /**
+   * What the homepage shows: the newest open fundraiser, else one that reached its
+   * goal in the last 14 days (so visitors see the "we did it" message for a while).
+   */
+  findCurrent: async () =>
+    (await CampaignModel.findOne({status: 'active'}).sort({createdAt: -1}).exec()) ??
+    CampaignModel.findOne({goalReachedAt: {$gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)}})
+      .sort({goalReachedAt: -1})
+      .exec(),
 
   list: (status?: CampaignStatus) =>
     CampaignModel.find(status ? {status} : {}).sort({createdAt: -1}).limit(100).exec(),
@@ -19,7 +26,25 @@ export const campaignRepository = {
     CampaignModel.findByIdAndUpdate(id, data, {new: true}).exec(),
 
   addPaid: (id: mongoose.Types.ObjectId, amount: number) =>
-    CampaignModel.updateOne({_id: id}, {$inc: {raised: amount, donorCount: 1}}).exec()
+    CampaignModel.updateOne({_id: id}, {$inc: {raised: amount, donorCount: 1}}).exec(),
+
+  /**
+   * Closes the fundraiser if paid donations now cover the goal. Returns the
+   * campaign only for the one call that closed it, so thank-you emails go out once.
+   */
+  /** Open fundraisers whose paid total already covers the goal (e.g. funded before auto-close existed) */
+  listFundedButOpen: () =>
+    CampaignModel.find({status: 'active', goalReachedAt: null, $expr: {$gte: ['$raised', '$goal']}})
+      .select('_id')
+      .limit(20)
+      .exec(),
+
+  closeIfGoalReached: (id: mongoose.Types.ObjectId) =>
+    CampaignModel.findOneAndUpdate(
+      {_id: id, goalReachedAt: null, $expr: {$gte: ['$raised', '$goal']}},
+      {status: 'closed', goalReachedAt: new Date()},
+      {new: true}
+    ).exec()
 };
 
 export const donationRepository = {
@@ -48,6 +73,14 @@ export const donationRepository = {
           .populate<{campaignId: {_id: mongoose.Types.ObjectId; title: string} | null}>('campaignId', 'title')
           .exec()
       : Promise.resolve([]),
+
+  /** One row per donor email with what they gave in total (paid only), for thank-you emails */
+  paidDonorsOf: (campaignId: mongoose.Types.ObjectId) =>
+    DonationModel.aggregate<{_id: string; name: string; total: number}>([
+      {$match: {campaignId, status: 'paid', donorEmail: {$nin: [null, '']}}},
+      {$sort: {createdAt: 1}},
+      {$group: {_id: '$donorEmail', name: {$last: '$donorName'}, total: {$sum: '$amount'}}}
+    ]).exec(),
 
   listByCampaign: (campaignId: string, status?: DonationStatus) =>
     DonationModel.find({campaignId, ...(status ? {status} : {})})
