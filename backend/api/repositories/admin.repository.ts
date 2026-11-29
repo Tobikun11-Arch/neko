@@ -31,5 +31,7 @@ export const adminRepository = {
   ) =>
     AdminModel.findByIdAndUpdate(userId, data, {new: true}).select(PUBLIC_FIELDS).exec(),
 
+  setAvatar: (userId: string, avatar: string | null) => AdminModel.updateOne({_id: userId}, {avatar}).exec(),
+
   create: (data: Partial<AdminDocument>) => AdminModel.create(data)
 };

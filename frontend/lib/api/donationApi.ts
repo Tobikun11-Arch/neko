@@ -72,8 +72,9 @@ function toForm(input: Partial<CampaignInput>) {
 const multipart = {headers: {'Content-Type': 'multipart/form-data'}};
 
 // ----- public -----
-export async function getCurrentCampaign() {
-  return (await httpClient.get<{campaign: Campaign | null; paymentsEnabled: boolean}>('/donations/campaigns/current')).data;
+/** Open fundraisers (closing soonest first), then ones funded in the last 14 days */
+export async function getPublicCampaigns() {
+  return (await httpClient.get<{campaigns: Campaign[]; paymentsEnabled: boolean}>('/donations/campaigns/public')).data;
 }
 
 /** Returns Xendit's hosted checkout link; the browser goes there to pay */

@@ -11,6 +11,7 @@ import {DEPARTMENT_LABELS, ROLE_LABELS} from '@/lib/auth/redirects';
 import type {MeUser} from '@/lib/api/authApi';
 import {canUse} from '@/lib/auth/permissions';
 import {NekoLogo} from '@/components/neko/Logo';
+import {Avatar} from '@/components/neko/Avatar';
 import {cn} from '@/lib/utils';
 
 type Tab = {
@@ -139,16 +140,21 @@ export default function AdminDashboardLayout({
         </nav>
 
         {me ? (
-          <div className="mx-3 border-t border-ink/10 pt-4">
-            <p className="truncate px-3 text-[14px] font-medium">
-              {me.user.firstName} {me.user.lastName}
-            </p>
-            {/* skip the role when it just repeats the name (seeded "Super Admin") */}
-            <p className="truncate px-3 text-[13px] text-ink-muted">
-              {`${me.user.firstName} ${me.user.lastName}` === `${ROLE_LABELS[me.user.role]}${me.user.department ? ` · ${DEPARTMENT_LABELS[me.user.department]}` : ''}`
-                ? me.user.email
-                : `${ROLE_LABELS[me.user.role]}${me.user.department ? ` · ${DEPARTMENT_LABELS[me.user.department]}` : ''}`}
-            </p>
+          <div className="mx-3 border-t border-ink/10 pt-3">
+            <Link href={hrefFor('profile')} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-cream/70">
+              <Avatar user={me.user} className="size-9 text-[13px]" />
+              <span className="min-w-0">
+                <span className="block truncate text-[14px] font-medium">
+                  {me.user.firstName} {me.user.lastName}
+                </span>
+                {/* skip the role when it just repeats the name (seeded "Super Admin") */}
+                <span className="block truncate text-[13px] text-ink-muted">
+                  {`${me.user.firstName} ${me.user.lastName}` === `${ROLE_LABELS[me.user.role]}${me.user.department ? ` · ${DEPARTMENT_LABELS[me.user.department]}` : ''}`
+                    ? me.user.email
+                    : `${ROLE_LABELS[me.user.role]}${me.user.department ? ` · ${DEPARTMENT_LABELS[me.user.department]}` : ''}`}
+                </span>
+              </span>
+            </Link>
           </div>
         ) : null}
         <div className="space-y-1 px-3 pt-2 pb-4">

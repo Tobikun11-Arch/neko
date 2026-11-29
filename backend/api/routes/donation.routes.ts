@@ -11,7 +11,7 @@ import {createCampaignDto, createDonationDto, updateCampaignDto} from '../dtos/d
 const router = Router();
 
 // Public: anyone can give, no account needed
-router.get('/campaigns/current', apiLimiter, donationController.current);
+router.get('/campaigns/public', apiLimiter, donationController.listPublic);
 router.post('/', authActionLimiter, optionalAuth, validate(createDonationDto), donationController.start);
 
 // Pet Guardian: their own giving history

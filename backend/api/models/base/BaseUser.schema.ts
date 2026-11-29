@@ -6,6 +6,8 @@ export interface BaseUserDocument extends mongoose.Document {
   email: string;
   passwordHash: string;
   username?: string;
+  /** Profile photo URL (Cloudinary, or /uploads/... locally); null shows initials */
+  avatar: string | null;
   isVerified: boolean;
   verificationCode?: string | null;
   verificationExpiry?: Date | null;
@@ -29,6 +31,7 @@ export function createBaseUserSchema<T extends BaseUserDocument>() {
       },
       passwordHash: {type: String, required: true},
       username: {type: String, unique: true, sparse: true},
+      avatar: {type: String, default: null},
       isVerified: {type: Boolean, default: false},
       verificationCode: {type: String, default: null},
       verificationExpiry: {type: Date, default: null},

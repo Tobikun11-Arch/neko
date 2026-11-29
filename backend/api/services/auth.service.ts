@@ -15,6 +15,7 @@ import {AdminDocument} from '../models/Admin.model';
 import {UserDocument} from '../models/User.model';
 import {auditService} from './audit.service';
 import {googleService} from './google.service';
+import {storageService} from './storage.service';
 
 type Account = UserDocument | AdminDocument;
 
@@ -582,7 +583,20 @@ export const authService = {
       lastName: account.lastName,
       email: account.email,
       department: staff?.department ?? null,
-      mustChangePassword: staff?.mustChangePassword ?? false
+      mustChangePassword: staff?.mustChangePassword ?? false,
+      avatar: account.avatar ?? null
     };
+  },
+
+  /** Replaces (file) or removes (null) the profile photo. The old file is deleted after the new one is saved. */
+  async setAvatar(userId: string, type: AccountType, file: {buffer: Buffer; mimetype: string; originalname: string} | null) {
+    const account = await (type === 'user' ? userRepository.findById(userId) : adminRepository.findById(userId));
+    if (!account) throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated');
+    assertActive(type, account);
+
+    const avatar = file ? await storageService.savePhoto(file, 'avatars') : null;
+    await (type === 'user' ? userRepository.setAvatar(userId, avatar) : adminRepository.setAvatar(userId, avatar));
+    storageService.remove(account.avatar);
+    return avatar;
   }
 };

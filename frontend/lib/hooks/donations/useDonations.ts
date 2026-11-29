@@ -2,8 +2,8 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import * as api from '@/lib/api/donationApi';
 import type {CampaignInput, CampaignStatus} from '@/lib/api/donationApi';
 
-export function useCurrentCampaign() {
-  return useQuery({queryKey: ['public', 'campaign'], queryFn: api.getCurrentCampaign});
+export function usePublicCampaigns() {
+  return useQuery({queryKey: ['public', 'campaign'], queryFn: api.getPublicCampaigns});
 }
 
 export function useStartDonation() {

@@ -4,7 +4,8 @@ import {useState} from 'react';
 import {Polaroid} from '@/components/neko/Polaroid';
 import {Input} from '@/components/ui/input';
 import {Checkbox} from '@/components/ui/checkbox';
-import {useCurrentCampaign, useStartDonation} from '@/lib/hooks/donations/useDonations';
+import {usePublicCampaigns, useStartDonation} from '@/lib/hooks/donations/useDonations';
+import type {Campaign} from '@/lib/api/donationApi';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {assetUrl, formatDate} from '@/lib/neko/labels';
 import {peso} from '@/lib/mock/neko';
@@ -16,10 +17,74 @@ const MIN_AMOUNT = 20;
 const inputClass =
   'h-11 rounded-lg border-ink/20 bg-white px-3 text-[16px] text-ink placeholder:text-ink-soft/60 focus-visible:border-ember focus-visible:ring-2 focus-visible:ring-ember/20';
 
-/** Homepage fundraiser: live totals from the backend, paid through Xendit's checkout */
+/**
+ * Pick one of several fundraisers. Each choice shows its photo and how far along it is.
+ * Also used in the Pet Guardian dashboard.
+ */
+export function FundraiserChooser({
+  campaigns,
+  selectedId,
+  onSelect
+}: {
+  campaigns: Campaign[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <ul aria-label="Fundraisers" className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+      {campaigns.map(c => {
+        const selected = c.id === selectedId;
+        const image = assetUrl(c.image);
+        const pct = Math.min(100, Math.round((c.raised / c.goal) * 100));
+        return (
+          <li key={c.id} className="w-60 shrink-0">
+            <button
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onSelect(c.id)}
+              className={cn(
+                'flex h-full w-full items-center gap-3 rounded-xl border bg-white p-2.5 text-left transition-colors',
+                selected ? 'border-ink' : 'border-ink/15 hover:border-ink/40'
+              )}
+            >
+              {image ? (
+                // eslint-disable-next-line @next/next/no-img-element -- small thumbnail from Cloudinary or the API host
+                <img src={image} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
+              ) : (
+                <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-lg bg-paper font-display text-lg text-ember">
+                  ₱
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold">{c.title}</span>
+                <span className="block text-[12px] text-ink-soft tabular-nums">
+                  {c.open ? `${pct}% of ${peso(c.goal)}` : c.goalReachedAt ? 'Fully funded' : 'Closed'}
+                </span>
+                <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-full bg-cream">
+                  <span className="block h-full rounded-full bg-ember" style={{width: `${pct}%`}} />
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The selected fundraiser (the first one until the visitor picks another) */
+export function useSelectedCampaign(campaigns: Campaign[] | undefined) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const campaign = campaigns?.find(c => c.id === selectedId) ?? campaigns?.[0] ?? null;
+  return {campaign, select: setSelectedId};
+}
+
+/** Homepage fundraisers: live totals from the backend, paid through Xendit's checkout */
 export function DonateSection() {
-  const {data, isLoading, error} = useCurrentCampaign();
-  const campaign = data?.campaign ?? null;
+  const {data, isLoading, error} = usePublicCampaigns();
+  const campaigns = data?.campaigns ?? [];
+  const {campaign, select} = useSelectedCampaign(campaigns);
+  const openCount = campaigns.filter(c => c.open).length;
 
   if (isLoading) {
     return (
@@ -53,6 +118,16 @@ export function DonateSection() {
 
   return (
     <section id="donate" className="scroll-mt-16 bg-cream py-20 lg:py-28">
+      {campaigns.length > 1 ? (
+        <div className="mx-auto mb-12 max-w-6xl px-5 sm:px-8">
+          <p className="mb-4 text-[15px] text-ink-soft">
+            {openCount === 0
+              ? 'These fundraisers just finished. Thank you to everyone who gave.'
+              : `${openCount === 1 ? '1 fundraiser is open' : `${openCount} fundraisers are open`}. Pick the one you want to help.`}
+          </p>
+          <FundraiserChooser campaigns={campaigns} selectedId={campaign.id} onSelect={select} />
+        </div>
+      ) : null}
       <div
         className={cn(
           'mx-auto grid max-w-6xl items-center gap-14 px-5 sm:px-8 lg:gap-20',
@@ -107,7 +182,7 @@ export function DonateSection() {
                 : 'This fundraiser is closed. Thank you to everyone who gave.'}
             </p>
           ) : (
-            <DonateForm campaignId={campaign.id} paymentsEnabled={Boolean(data?.paymentsEnabled)} />
+            <DonateForm key={campaign.id} campaignId={campaign.id} paymentsEnabled={Boolean(data?.paymentsEnabled)} />
           )}
         </div>
       </div>

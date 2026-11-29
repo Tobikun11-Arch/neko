@@ -61,6 +61,8 @@ export const userRepository = {
   updatePassword: (userId: string, passwordHash: string) =>
     UserModel.updateOne({_id: userId}, {passwordHash}).exec(),
 
+  setAvatar: (userId: string, avatar: string | null) => UserModel.updateOne({_id: userId}, {avatar}).exec(),
+
   setVerificationCode: (email: string, code: string, expiry: Date) =>
     UserModel.updateOne(
       {email: email.toLowerCase()},

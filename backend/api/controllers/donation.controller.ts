@@ -19,8 +19,8 @@ function actor(req: Request) {
 }
 
 export const donationController = {
-  current: wrap(async (_req, res) => {
-    res.json(await donationService.current());
+  listPublic: wrap(async (_req, res) => {
+    res.json(await donationService.listPublic());
   }),
 
   start: wrap(async (req, res) => {

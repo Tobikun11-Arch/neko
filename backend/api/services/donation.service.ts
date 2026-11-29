@@ -34,6 +34,16 @@ function isOpen(c: CampaignDocument) {
   );
 }
 
+type PublicCampaign = {open: boolean; closesOn: Date | null; createdAt: Date};
+
+/** Open before finished; among open ones the nearest deadline first (no deadline last), then newest */
+export function publicOrder(a: PublicCampaign, b: PublicCampaign) {
+  if (a.open !== b.open) return a.open ? -1 : 1;
+  const due = (c: PublicCampaign) => c.closesOn?.getTime() ?? Infinity;
+  if (a.open && due(a) !== due(b)) return due(a) - due(b);
+  return b.createdAt.getTime() - a.createdAt.getTime();
+}
+
 async function animalFor(c: CampaignDocument) {
   if (!c.animalId) return null;
   const a = await animalRepository.findById(String(c.animalId));
@@ -140,11 +150,12 @@ async function closeFundedCampaigns() {
 
 export const donationService = {
   // ----- public -----
-  async current() {
+  /** Every fundraiser the public can see: open ones first, closing soonest first, then recently funded */
+  async listPublic() {
     await closeFundedCampaigns();
-    const c = await campaignRepository.findCurrent();
+    const campaigns = await Promise.all((await campaignRepository.listPublic()).map(toCampaign));
     return {
-      campaign: c ? await toCampaign(c) : null,
+      campaigns: campaigns.sort(publicOrder),
       paymentsEnabled: xenditService.isConfigured()
     };
   },
@@ -274,7 +285,7 @@ export const donationService = {
   },
 
   async create(dto: CreateCampaignDto, photoFile: PhotoFile | null, actor: Actor) {
-    const photo = photoFile ? await storageService.saveAnimalPhoto(photoFile) : null;
+    const photo = photoFile ? await storageService.savePhoto(photoFile) : null;
     const c = await campaignRepository.create({
       photo,
       title: dto.title,
@@ -308,7 +319,7 @@ export const donationService = {
     if (dto.animalId !== undefined) data.animalId = await animalIdOf(dto.animalId);
     if (dto.closesOn !== undefined) data.closesOn = parseDate(dto.closesOn);
     if (dto.status !== undefined) data.status = dto.status;
-    if (photoFile) data.photo = await storageService.saveAnimalPhoto(photoFile);
+    if (photoFile) data.photo = await storageService.savePhoto(photoFile);
     else if (dto.removePhoto === true || dto.removePhoto === 'true') data.photo = null;
 
     const c = await campaignRepository.update(id, data);

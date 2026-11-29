@@ -3,10 +3,10 @@ import mongoose from 'mongoose';
 import app from '../app';
 import {campaignRepository, donationRepository} from '../api/repositories/donation.repository';
 import {emailService} from '../api/services/email.service';
-import {donationService} from '../api/services/donation.service';
+import {donationService, publicOrder} from '../api/services/donation.service';
 
 jest.mock('../api/repositories/donation.repository', () => ({
-  campaignRepository: {addPaid: jest.fn(), findById: jest.fn(), findCurrent: jest.fn(), closeIfGoalReached: jest.fn(), listFundedButOpen: jest.fn()},
+  campaignRepository: {addPaid: jest.fn(), findById: jest.fn(), listPublic: jest.fn(), closeIfGoalReached: jest.fn(), listFundedButOpen: jest.fn()},
   donationRepository: {findById: jest.fn(), settle: jest.fn(), paidDonorsOf: jest.fn()}
 }));
 jest.mock('../api/services/email.service', () => ({emailService: {sendEmail: jest.fn()}}));
@@ -92,11 +92,29 @@ describe('Xendit donation webhook', () => {
     campaigns.listFundedButOpen.mockResolvedValue([{_id: campaignId}] as never);
     campaigns.closeIfGoalReached.mockResolvedValue({title: 'Honesto', goal: 10000, raised: 11000, donorCount: 1} as never);
     donations.paidDonorsOf.mockResolvedValue([{_id: 'ana@example.com', name: 'Ana', total: 11000}] as never);
-    campaigns.findCurrent.mockResolvedValue(null as never);
+    campaigns.listPublic.mockResolvedValue([] as never);
     mail.sendEmail.mockResolvedValue(undefined as never);
 
-    await donationService.current();
+    await donationService.listPublic();
     expect(campaigns.closeIfGoalReached).toHaveBeenCalledWith(campaignId);
     expect(mail.sendEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('publicOrder', () => {
+  const c = (open: boolean, closesOn: string | null, createdAt: string) => ({
+    open,
+    closesOn: closesOn ? new Date(closesOn) : null,
+    createdAt: new Date(createdAt)
+  });
+
+  it('puts open fundraisers first, nearest deadline first, then the newest without one', () => {
+    const funded = c(false, null, '2026-11-29');
+    const noDeadlineOld = c(true, null, '2026-10-01');
+    const noDeadlineNew = c(true, null, '2026-11-20');
+    const closingSoon = c(true, '2026-12-05', '2026-09-01');
+    const closingLater = c(true, '2026-12-31', '2026-11-28');
+    const sorted = [funded, noDeadlineOld, closingLater, noDeadlineNew, closingSoon].sort(publicOrder);
+    expect(sorted).toEqual([closingSoon, closingLater, noDeadlineNew, noDeadlineOld, funded]);
   });
 });

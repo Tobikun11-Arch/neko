@@ -6,6 +6,7 @@ import {ClipboardList, HandHeart, Home, LogOut, PawPrint, UserRound, IdCard} fro
 import {useLogout} from '@/lib/hooks/auth/useLogout';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {NekoLogo} from '@/components/neko/Logo';
+import {Avatar} from '@/components/neko/Avatar';
 import {cn} from '@/lib/utils';
 
 const TABS = [
@@ -75,16 +76,18 @@ export default function DashboardLayout({children, profile, animals, application
           })}
         </nav>
         {me ? (
-          <div className="mx-3 border-t border-ink/10 pt-4">
-            <p className="truncate px-3 text-[14px] font-medium">
-              {me.user.firstName} {me.user.lastName}
-            </p>
-            {/* skip the role when it just repeats the name (seeded "Super Admin") */}
-            <p className="truncate px-3 text-[13px] text-ink-muted">
-              {`${me.user.firstName} ${me.user.lastName}` === 'Pet Guardian'
-                ? me.user.email
-                : 'Pet Guardian'}
-            </p>
+          <div className="mx-3 border-t border-ink/10 pt-3">
+            <Link href="/dashboard?tab=account" className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-cream/70">
+              <Avatar user={me.user} className="size-9 text-[13px]" />
+              <span className="min-w-0">
+                <span className="block truncate text-[14px] font-medium">
+                  {me.user.firstName} {me.user.lastName}
+                </span>
+                <span className="block truncate text-[13px] text-ink-muted">
+                  {`${me.user.firstName} ${me.user.lastName}` === 'Pet Guardian' ? me.user.email : 'Pet Guardian'}
+                </span>
+              </span>
+            </Link>
           </div>
         ) : null}
         <div className="px-3 pt-2 pb-4">

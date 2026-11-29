@@ -4,6 +4,7 @@ import {useEffect, useSyncExternalStore} from 'react';
 import Link from 'next/link';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {getDashboardPath} from '@/lib/auth/redirects';
+import {Avatar} from '@/components/neko/Avatar';
 
 /**
  * Remembers which dashboard the last signed-in visit used, so the header can render the right
@@ -54,8 +55,9 @@ export function HeaderAccount() {
     return (
       <Link
         href={href}
-        className="rounded-full bg-ember px-4 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-ink"
+        className={`flex items-center gap-2 rounded-full bg-ember py-2 pr-4 text-[15px] font-semibold text-white transition-colors hover:bg-ink ${data ? 'pl-1.5' : 'pl-4'}`}
       >
+        {data ? <Avatar user={data.user} className="-my-1 size-7 text-[11px]" /> : null}
         My dashboard
       </Link>
     );

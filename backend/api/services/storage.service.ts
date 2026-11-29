@@ -89,16 +89,17 @@ function fail(err: unknown): never {
 export const storageService = {
   cloudEnabled,
 
-  /** Public animal photo. Returns the URL to save on the animal. */
-  async saveAnimalPhoto(file: Incoming): Promise<string> {
+  /** Public photo (animals, fundraisers, profile photos). Returns the URL to save. */
+  async savePhoto(file: Incoming, folder: 'animals' | 'avatars' = 'animals'): Promise<string> {
     if (cloudEnabled) {
       try {
-        const res = await uploadToCloud(file, {folder: 'neko/animals', type: 'upload'});
+        const res = await uploadToCloud(file, {folder: `neko/${folder}`, type: 'upload'});
         return res.secure_url;
       } catch (err) {
         fail(err);
       }
     }
+    // local fallback keeps every public photo in one served folder
     const name = `${randomUUID()}${EXT[file.mimetype] ?? ''}`;
     await fs.promises.writeFile(path.join(LOCAL_PHOTO_DIR, name), file.buffer);
     return `/uploads/animals/${name}`;
@@ -155,7 +156,7 @@ export const storageService = {
         .catch(err => logger.warn({err}, 'Could not delete old document'));
       return;
     }
-    const cloudPhoto = refOrUrl.match(/\/image\/upload\/(?:v\d+\/)?(neko\/animals\/[^.]+)\./);
+    const cloudPhoto = refOrUrl.match(/\/image\/upload\/(?:v\d+\/)?(neko\/(?:animals|avatars)\/[^.]+)\./);
     if (cloudPhoto) {
       cloudinary.uploader
         .destroy(cloudPhoto[1], {resource_type: 'image'})

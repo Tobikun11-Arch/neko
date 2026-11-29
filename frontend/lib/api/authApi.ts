@@ -29,6 +29,8 @@ export type MeUser = {
   department: Department | null;
   /** Accounts created by the Super Admin must replace their temporary password */
   mustChangePassword: boolean;
+  /** Profile photo URL, or null to show initials */
+  avatar: string | null;
 };
 
 type LoginResponse = {
@@ -125,6 +127,18 @@ export async function resetPassword(params: {
 export async function getMe() {
   const res = await httpClient.get<MeResponse>('/auth/me');
   return res.data;
+}
+
+/** Replaces the profile photo (JPG, PNG or WEBP, up to 5 MB) */
+export async function uploadAvatar(file: File) {
+  const form = new FormData();
+  form.append('photo', file);
+  // multipart, not the client's JSON default (axios would turn FormData into JSON and drop the file)
+  return (await httpClient.put<{avatar: string}>('/auth/avatar', form, {headers: {'Content-Type': 'multipart/form-data'}})).data;
+}
+
+export async function removeAvatar() {
+  return (await httpClient.delete<{avatar: null}>('/auth/avatar')).data;
 }
 
 export async function changePassword(params: {

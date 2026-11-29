@@ -10,14 +10,21 @@ export const campaignRepository = {
   findById: (id: string) => (validId(id) ? CampaignModel.findById(id).exec() : Promise.resolve(null)),
 
   /**
-   * What the homepage shows: the newest open fundraiser, else one that reached its
-   * goal in the last 14 days (so visitors see the "we did it" message for a while).
+   * What the homepage shows: every active fundraiser, plus ones that reached their goal
+   * or passed their closing date in the last 14 days (so visitors see how it ended for a while).
    */
-  findCurrent: async () =>
-    (await CampaignModel.findOne({status: 'active'}).sort({createdAt: -1}).exec()) ??
-    CampaignModel.findOne({goalReachedAt: {$gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)}})
-      .sort({goalReachedAt: -1})
-      .exec(),
+  listPublic: () => {
+    const recent = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+    return CampaignModel.find({
+      $or: [
+        {status: 'active', $or: [{closesOn: null}, {closesOn: {$gte: recent}}]},
+        {goalReachedAt: {$gte: recent}}
+      ]
+    })
+      .sort({createdAt: -1})
+      .limit(20)
+      .exec();
+  },
 
   list: (status?: CampaignStatus) =>
     CampaignModel.find(status ? {status} : {}).sort({createdAt: -1}).limit(100).exec(),

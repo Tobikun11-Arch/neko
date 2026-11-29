@@ -40,6 +40,19 @@ export const authController = {
     }
   },
 
+  /** PUT with a "photo" file replaces the profile photo; DELETE removes it */
+  async setAvatar(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.auth?.type) throw new ApiError(401, ErrorCodes.UNAUTHORIZED, 'Not authenticated');
+      const file = req.method === 'DELETE' ? null : req.file;
+      if (file === undefined) throw new ApiError(400, ErrorCodes.VALIDATION_ERROR, 'Choose a photo to upload');
+      const avatar = await authService.setAvatar(req.auth.userId, req.auth.type, file);
+      res.status(200).json({avatar});
+    } catch (error) {
+      next(error);
+    }
+  },
+
   async me(req: Request, res: Response, next: NextFunction) {
     try {
       if (!req.auth) {

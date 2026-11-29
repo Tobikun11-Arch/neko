@@ -1,18 +1,19 @@
 'use client';
 
-import {DonateForm} from '@/components/neko/DonateSection';
+import {DonateForm, FundraiserChooser, useSelectedCampaign} from '@/components/neko/DonateSection';
 import {Polaroid} from '@/components/neko/Polaroid';
 import {Notice, PageHeader, Panel, SkeletonRows, StatusDot} from '@/components/admin/ui';
-import {useCurrentCampaign, useMyDonations} from '@/lib/hooks/donations/useDonations';
+import {useMyDonations, usePublicCampaigns} from '@/lib/hooks/donations/useDonations';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
 import {assetUrl, formatDate, formatDateTime} from '@/lib/neko/labels';
 import {peso} from '@/lib/mock/neko';
 
-/** Pet Guardian: give to the current fundraiser and see what they've given */
+/** Pet Guardian: give to any open fundraiser and see what they've given */
 export function GuardianDonationsPanel() {
-  const current = useCurrentCampaign();
+  const current = usePublicCampaigns();
   const mine = useMyDonations();
-  const campaign = current.data?.campaign ?? null;
+  const campaigns = current.data?.campaigns ?? [];
+  const {campaign, select} = useSelectedCampaign(campaigns);
   const image = assetUrl(campaign?.image);
 
   return (
@@ -22,8 +23,13 @@ export function GuardianDonationsPanel() {
         description="Help pay for surgeries, vaccines and food. Gifts you make while logged in show up here."
       />
 
-      <Panel title="Current fundraiser">
+      <Panel title={campaigns.length > 1 ? 'Fundraisers' : 'Current fundraiser'}>
         <div className="px-5 pt-1 pb-5">
+          {campaigns.length > 1 && campaign ? (
+            <div className="mb-6">
+              <FundraiserChooser campaigns={campaigns} selectedId={campaign.id} onSelect={select} />
+            </div>
+          ) : null}
           {current.isLoading ? (
             <SkeletonRows rows={2} />
           ) : current.error ? (
@@ -67,7 +73,7 @@ export function GuardianDonationsPanel() {
                   </p>
                 </div>
                 {campaign.open ? (
-                  <DonateForm campaignId={campaign.id} paymentsEnabled={Boolean(current.data?.paymentsEnabled)} />
+                  <DonateForm key={campaign.id} campaignId={campaign.id} paymentsEnabled={Boolean(current.data?.paymentsEnabled)} />
                 ) : (
                   <p className="mt-6 text-[15px] text-ink-soft">
                     {campaign.goalReachedAt ? 'Fully funded. Thank you to everyone who gave!' : 'This fundraiser is closed.'}

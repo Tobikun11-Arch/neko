@@ -16,9 +16,11 @@ import {
 import {
   authLimiter,
   authActionLimiter,
-  authReadLimiter
+  authReadLimiter,
+  uploadLimiter
 } from '../middleware/rateLimit';
 import {requireAuth} from '../middleware/auth';
+import {animalPhotoUpload} from '../middleware/upload';
 import {issueCsrfToken} from '../middleware/csrf';
 
 const router = Router();
@@ -81,5 +83,9 @@ router.put(
 router.get('/csrf', authActionLimiter, issueCsrfToken);
 
 router.get('/me', authReadLimiter, requireAuth, authController.me);
+
+// Profile photo for every account type (multipart field "photo": JPG, PNG or WEBP, up to 5 MB)
+router.put('/avatar', uploadLimiter, requireAuth, animalPhotoUpload, authController.setAvatar);
+router.delete('/avatar', uploadLimiter, requireAuth, authController.setAvatar);
 
 export default router;

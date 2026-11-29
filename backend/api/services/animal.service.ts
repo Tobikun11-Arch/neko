@@ -110,7 +110,7 @@ export const animalService = {
 
   async create(data: CreateAnimalDto, photoFile: PhotoFile | null, actor: Actor) {
     // stored only after validation passed (multer keeps it in memory until now)
-    const photo = photoFile ? await storageService.saveAnimalPhoto(photoFile) : null;
+    const photo = photoFile ? await storageService.savePhoto(photoFile) : null;
     const animal = await animalRepository.create({
       ...data,
       rescueLat: data.rescueLat ?? null,
@@ -130,7 +130,7 @@ export const animalService = {
 
   async update(id: string, data: UpdateAnimalDto, photoFile: PhotoFile | null, actor: Actor) {
     const before = await loadAnimal(id);
-    const photo = photoFile ? await storageService.saveAnimalPhoto(photoFile) : null;
+    const photo = photoFile ? await storageService.savePhoto(photoFile) : null;
     const updated = await animalRepository.update(id, {
       ...data,
       ...(photo ? {photo} : {})
