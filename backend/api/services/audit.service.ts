@@ -37,13 +37,15 @@ export const auditService = {
     }
   },
 
-  async list(opts: {limit?: number; before?: string; exclude?: string[]}) {
+  /** `only` limits the log to these actions (a department's own work) */
+  async list(opts: {limit?: number; before?: string; exclude?: string[]; only?: readonly AuditAction[]}) {
     const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100);
     const before = opts.before ? new Date(opts.before) : undefined;
     const entries = await auditRepository.list({
       limit: limit + 1,
       before: before && !Number.isNaN(before.getTime()) ? before : undefined,
-      exclude: opts.exclude
+      exclude: opts.exclude,
+      only: opts.only
     });
 
     return {

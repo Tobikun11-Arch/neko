@@ -13,6 +13,29 @@ const x = (v: unknown) =>
 
 const isoDate = (d: Date | null | undefined) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 
+type FollowUpRecord = {animalId: unknown; type: string; performedOn: Date; createdAt: Date};
+const EARLY_DOSE = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * A follow-up is done once a later record of the same kind was given for that animal
+ * close to (at most 7 days before) the due date. An unrelated vaccine given in between,
+ * e.g. anti-rabies before a 5-in-1 booster, does not close it.
+ */
+export function openFollowUps<T extends FollowUpRecord & {nextDueOn: Date | null}>(due: T[], all: FollowUpRecord[]) {
+  const later = (a: FollowUpRecord, b: FollowUpRecord) =>
+    +a.performedOn > +b.performedOn || (+a.performedOn === +b.performedOn && +a.createdAt > +b.createdAt);
+  return due.filter(
+    d =>
+      !all.some(
+        r =>
+          String(r.animalId) === String(d.animalId) &&
+          r.type === d.type &&
+          later(r, d) &&
+          +r.performedOn >= +d.nextDueOn! - EARLY_DOSE
+      )
+  );
+}
+
 /** Default range: the last 30 days */
 export function parseRange(fromRaw?: string, toRaw?: string) {
   const to = toRaw ? new Date(`${toRaw}T23:59:59.999`) : new Date();
@@ -118,14 +141,17 @@ ${rows}
   },
 
   /** Follow-ups (next doses) due within the next N days, newest record per animal+title */
+  /** Open follow-ups due within `days` (overdue ones included), oldest due first */
   async upcomingFollowUps(days: number) {
     const until = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
     const due = await medicalRepository.listDueBy(until);
-    const animals = await Promise.all(
-      [...new Set(due.map(r => String(r.animalId)))].map(id => animalRepository.findById(id))
-    );
+    const ids = [...new Set(due.map(r => String(r.animalId)))];
+    const [animals, records] = await Promise.all([
+      Promise.all(ids.map(id => animalRepository.findById(id))),
+      medicalRepository.listByAnimals(ids)
+    ]);
     const byId = new Map(animals.filter(Boolean).map(a => [a!.id as string, a!]));
-    return due
+    return openFollowUps(due, records)
       .filter(r => byId.get(String(r.animalId))?.status !== 'adopted')
       .map(r => ({
         id: String(r._id),

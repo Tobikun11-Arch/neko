@@ -49,7 +49,16 @@ export const animalRepository = {
       .exec(),
 
   countRescued: (from: Date, to: Date) =>
-    AnimalModel.countDocuments({rescuedOn: {$gte: from, $lte: to}}).exec()
+    AnimalModel.countDocuments({rescuedOn: {$gte: from, $lte: to}}).exec(),
+
+  /** Barangays with the most rescues since a date */
+  topBarangays: (from: Date, limit: number) =>
+    AnimalModel.aggregate<{_id: string; n: number}>([
+      {$match: {rescuedOn: {$gte: from}, rescueBarangay: {$ne: ''}}},
+      {$group: {_id: '$rescueBarangay', n: {$sum: 1}}},
+      {$sort: {n: -1, _id: 1}},
+      {$limit: limit}
+    ]).exec()
 };
 
 export const medicalRepository = {
@@ -70,9 +79,9 @@ export const medicalRepository = {
       .lean()
       .exec(),
 
-  /** follow-ups due on or before a date (for vet reminders) */
+  /** follow-ups due on or before a date (for vet reminders); older than 180 days are history, not reminders */
   listDueBy: (date: Date) =>
-    MedicalRecordModel.find({nextDueOn: {$ne: null, $lte: date}})
+    MedicalRecordModel.find({nextDueOn: {$ne: null, $gte: new Date(Date.now() - 180 * 24 * 60 * 60 * 1000), $lte: date}})
       .sort({nextDueOn: 1})
       .lean()
       .exec()

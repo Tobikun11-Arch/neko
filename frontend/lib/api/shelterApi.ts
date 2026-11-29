@@ -1,4 +1,5 @@
 import {httpClient} from './httpClient';
+import type {ActivityEntry} from './superAdminApi';
 
 /** Shelter modules: Rescue/Intake, Veterinary, Adoption, Reports. Backend: /api/shelter */
 
@@ -126,8 +127,57 @@ export type ShelterSummary = {
   animals: Record<AnimalStatus, number>;
   applications: Partial<Record<ApplicationStatus, number>>;
   guardians: {pending: number; verified: number; rejected: number};
-  followUps: {id: string; animalId: string; animalName: string; title: string; type: MedicalType; nextDueOn: string}[];
 };
+
+/** An open next dose or check-up (overdue ones included) */
+export type FollowUp = {id: string; animalId: string; animalName: string; title: string; type: MedicalType; nextDueOn: string};
+
+type BoardApplication = {
+  id: string;
+  guardianName: string;
+  animalName: string;
+  status: ApplicationStatus;
+  updatedAt: string;
+  interviewAt: string | null;
+};
+
+/** Overview blocks; each is null unless the account works in that department */
+export type ShelterDashboard = {
+  rescue: {
+    rescuedThisMonth: number;
+    rescuedLastMonth: number;
+    topBarangays: {barangay: string; count: number}[];
+    missingInfo: {id: string; name: string; photo: string | null; missing: ('photo' | 'pin' | 'story')[]}[];
+    missingInfoTotal: number;
+  } | null;
+  veterinary: {
+    followUps: FollowUp[];
+    coverage: {vaccinated: number; total: number};
+    longestInRecovery: {id: string; name: string; photo: string | null; rescuedOn: string; days: number}[];
+  } | null;
+  adoption: {
+    pipeline: Partial<Record<ApplicationStatus, number>>;
+    stale: BoardApplication[];
+    staleTotal: number;
+    interviews: BoardApplication[];
+  } | null;
+  donations: {
+    thisMonth: {total: number; count: number};
+    lastMonth: {total: number; count: number};
+    perDay: {date: string; total: number}[];
+    active: {id: string; title: string; goal: number; raised: number; donorCount: number; closesOn: string | null}[];
+    closingThisWeek: number;
+    pending: number;
+    recent: {id: string; donorName: string; amount: number; campaignTitle: string; paidAt: string}[];
+  } | null;
+};
+
+export async function getShelterDashboard() {
+  return (await httpClient.get<ShelterDashboard>('/shelter/dashboard')).data;
+}
+export async function listTeamActivity(params: {before?: string; limit?: number} = {}) {
+  return (await httpClient.get<{entries: ActivityEntry[]; hasMore: boolean}>('/shelter/activity', {params})).data;
+}
 
 // ----- animals -----
 export async function listShelterAnimals(params: {status?: AnimalStatus; type?: AnimalType; q?: string}) {

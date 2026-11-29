@@ -105,6 +105,14 @@ export function useApplicationAction() {
   });
 }
 
+export function useShelterDashboard() {
+  return useQuery({queryKey: ['shelter', 'dashboard'], queryFn: api.getShelterDashboard});
+}
+
+export function useTeamActivity(limit: number) {
+  return useQuery({queryKey: ['shelter', 'activity', limit], queryFn: () => api.listTeamActivity({limit})});
+}
+
 export function useShelterSummary(range: {from?: string; to?: string} = {}) {
   return useQuery({
     queryKey: ['shelter', 'summary', range],

@@ -82,6 +82,31 @@ export const donationRepository = {
       {$group: {_id: '$donorEmail', name: {$last: '$donorName'}, total: {$sum: '$amount'}}}
     ]).exec(),
 
+  /** Paid total and count between two dates (by when the payment landed) */
+  paidBetween: async (from: Date, to: Date) => {
+    const [row] = await DonationModel.aggregate<{total: number; count: number}>([
+      {$match: {status: 'paid', paidAt: {$gte: from, $lte: to}}},
+      {$group: {_id: null, total: {$sum: '$amount'}, count: {$sum: 1}}}
+    ]).exec();
+    return {total: row?.total ?? 0, count: row?.count ?? 0};
+  },
+
+  /** Paid total per day (Asia/Manila calendar days) since a date, for the donations chart */
+  paidPerDay: (from: Date) =>
+    DonationModel.aggregate<{_id: string; total: number}>([
+      {$match: {status: 'paid', paidAt: {$gte: from}}},
+      {$group: {_id: {$dateToString: {format: '%Y-%m-%d', date: '$paidAt', timezone: 'Asia/Manila'}}, total: {$sum: '$amount'}}}
+    ]).exec(),
+
+  recentPaid: (limit: number) =>
+    DonationModel.find({status: 'paid'})
+      .sort({paidAt: -1})
+      .limit(limit)
+      .populate<{campaignId: {_id: mongoose.Types.ObjectId; title: string} | null}>('campaignId', 'title')
+      .exec(),
+
+  countPending: () => DonationModel.countDocuments({status: 'pending'}).exec(),
+
   listByCampaign: (campaignId: string, status?: DonationStatus) =>
     DonationModel.find({campaignId, ...(status ? {status} : {})})
       .sort({createdAt: -1})

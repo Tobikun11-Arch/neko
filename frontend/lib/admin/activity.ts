@@ -83,6 +83,18 @@ export function formatTime(iso: string) {
   return timeFmt.format(new Date(iso));
 }
 
+/** Consecutive entries grouped under their day label (entries come newest first) */
+export function groupByDay(entries: ActivityEntry[]) {
+  const days: {day: string; entries: ActivityEntry[]}[] = [];
+  for (const e of entries) {
+    const day = formatDay(e.createdAt);
+    const last = days[days.length - 1];
+    if (last && last.day === day) last.entries.push(e);
+    else days.push({day, entries: [e]});
+  }
+  return days;
+}
+
 /** "Today", "Yesterday" or "Monday, Nov 23" */
 export function formatDay(iso: string) {
   const d = new Date(iso);

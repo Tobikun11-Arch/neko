@@ -3,6 +3,7 @@ import {Request, Response, NextFunction} from 'express';
 import {guardianService, DocumentKind} from '../services/guardian.service';
 import {applicationService} from '../services/application.service';
 import {reportService, parseRange} from '../services/report.service';
+import {dashboardService} from '../services/dashboard.service';
 import {APPLICATION_STATUSES, ApplicationStatus} from '../models/AdoptionApplication.model';
 import {VERIFICATION_STATUSES, VerificationStatus} from '../models/User.model';
 import {ApiError} from '../utils/error';
@@ -81,11 +82,15 @@ export const shelterController = {
 
   // ----- summary & reports -----
   summary: wrap(async (req, res) => {
-    const [summary, followUps] = await Promise.all([
-      reportService.summary(range(req)),
-      reportService.upcomingFollowUps(7)
-    ]);
-    res.json({...summary, followUps});
+    res.json(await reportService.summary(range(req)));
+  }),
+
+  dashboard: wrap(async (req, res) => {
+    res.json(await dashboardService.get(actor(req)));
+  }),
+
+  activity: wrap(async (req, res) => {
+    res.json(await dashboardService.activity(actor(req), Number(req.query.limit) || undefined));
   }),
 
   adoptionsXml: wrap(async (req, res) => {

@@ -3,25 +3,29 @@
 import Link from 'next/link';
 import {ArrowRight} from 'lucide-react';
 import type {MeUser} from '@/lib/api/authApi';
-import {useShelterSummary} from '@/lib/hooks/shelter/useShelter';
+import {useShelterDashboard, useShelterSummary} from '@/lib/hooks/shelter/useShelter';
 import {canUse} from '@/lib/auth/permissions';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
-import {formatDate} from '@/lib/neko/labels';
 import {DEPARTMENT_LABELS, ROLE_LABELS} from '@/lib/auth/redirects';
 import {Notice, PageHeader, Panel, SkeletonPage} from '@/components/admin/ui';
+import {AdoptionBlock, DonationsBlock, RescueBlock, TeamActivity, VeterinaryBlock, splitFollowUps} from '@/components/admin/DepartmentBlocks';
 
-type Task = {label: string; count: number; href: string; hint: string};
+/** `flag`: a yes/no task, shown without a count and never listed as all clear */
+type Task = {label: string; count: number; href: string; hint: string; flag?: boolean};
 
 /**
- * Admin and Staff overview: the queue of work waiting on this person.
- * Each department sees only its own queue; Admins see all of it.
+ * Admin and Staff overview: the queue of work waiting on this person, then each
+ * department's numbers. Staff see only their own department; Admins see all of it.
  */
 export function ShelterOverview({user}: {user: MeUser}) {
-  const {data, isLoading, error} = useShelterSummary();
+  const summary = useShelterSummary();
+  const dashboard = useShelterDashboard();
 
-  if (isLoading) return <SkeletonPage />;
-  if (error || !data) {
-    return <Notice tone="error">{getFriendlyErrorMessage(error, 'Could not load the overview.')}</Notice>;
+  if (summary.isLoading || dashboard.isLoading) return <SkeletonPage />;
+  const data = summary.data;
+  const board = dashboard.data;
+  if (summary.error || dashboard.error || !data || !board) {
+    return <Notice tone="error">{getFriendlyErrorMessage(summary.error ?? dashboard.error, 'Could not load the overview.')}</Notice>;
   }
 
   const apps = data.applications;
@@ -30,18 +34,23 @@ export function ShelterOverview({user}: {user: MeUser}) {
   if (canUse(user, 'admin')) {
     tasks.push({label: 'Waiting for your approval', count: apps.recommended ?? 0, href: '/admin/dashboard?tab=applications', hint: 'Recommended by Adoption staff'});
   }
-  if (canUse(user, 'veterinary') || canUse(user, 'rescue')) {
+  if (board.rescue) {
     tasks.push({
-      label: 'In recovery',
-      count: data.animals.in_recovery,
+      label: 'Animals missing details',
+      count: board.rescue.missingInfoTotal,
       href: '/admin/dashboard?tab=animals',
-      hint: canUse(user, 'veterinary') ? 'Check, vaccinate, then clear for adoption' : 'Rescued animals being treated'
+      hint: 'Photo, map pin or rescue story'
     });
   }
-  if (canUse(user, 'veterinary')) {
-    tasks.push({label: 'Follow-ups due this week', count: data.followUps.length, href: '/admin/dashboard?tab=animals', hint: 'Next doses and check-ups'});
+  if (board.veterinary) {
+    const {overdue, thisWeek} = splitFollowUps(board.veterinary.followUps);
+    tasks.push(
+      {label: 'Overdue doses and check-ups', count: overdue.length, href: '/admin/dashboard?tab=schedule', hint: 'Past their due date'},
+      {label: 'Due this week', count: thisWeek.length, href: '/admin/dashboard?tab=schedule', hint: 'Next doses and check-ups'},
+      {label: 'In recovery', count: data.animals.in_recovery, href: '/admin/dashboard?tab=animals', hint: 'Check, vaccinate, then clear for adoption'}
+    );
   }
-  if (canUse(user, 'adoption')) {
+  if (board.adoption) {
     tasks.push(
       {label: 'Guardians to verify', count: data.guardians.pending, href: '/admin/dashboard?tab=guardians', hint: 'Valid ID and proof of income'},
       {label: 'New applications', count: apps.submitted ?? 0, href: '/admin/dashboard?tab=applications', hint: 'Start the review'},
@@ -54,9 +63,16 @@ export function ShelterOverview({user}: {user: MeUser}) {
       {label: 'Ready for handover', count: apps.approved ?? 0, href: '/admin/dashboard?tab=applications', hint: 'Mark adopted after the visit'}
     );
   }
+  if (board.donations) {
+    const closing = board.donations.closingThisWeek;
+    tasks.push(
+      {label: 'No fundraiser is open', count: board.donations.active.length ? 0 : 1, href: '/admin/dashboard?tab=donations&mode=new', hint: 'Start one so the homepage can take gifts', flag: true},
+      {label: 'Fundraisers closing this week', count: closing, href: '/admin/dashboard?tab=donations', hint: 'Extend the date or thank the donors'}
+    );
+  }
 
   const waiting = tasks.filter(t => t.count > 0);
-  const clear = tasks.filter(t => t.count === 0);
+  const clear = tasks.filter(t => t.count === 0 && !t.flag);
   const role = `${ROLE_LABELS[user.role]}${user.department ? ` · ${DEPARTMENT_LABELS[user.department]}` : ''}`;
 
   return (
@@ -65,7 +81,7 @@ export function ShelterOverview({user}: {user: MeUser}) {
         title="Overview"
         description={
           tasks.length === 0
-            ? `${role}. Your department's tools will appear here as they are built.`
+            ? `${role}. You are not assigned to a department yet. Ask the Super Admin to set one.`
             : waiting.length === 0
               ? 'Nothing is waiting on you.'
               : `${waiting.length} ${waiting.length === 1 ? 'thing is' : 'things are'} waiting on you.`
@@ -88,7 +104,7 @@ export function ShelterOverview({user}: {user: MeUser}) {
                         <span className="block text-[13px] text-amber-900/80">{t.hint}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2 text-amber-950">
-                        <span className="text-[17px] font-semibold tabular-nums">{t.count}</span>
+                        {t.flag ? null : <span className="text-[17px] font-semibold tabular-nums">{t.count}</span>}
                         <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </Link>
@@ -98,6 +114,13 @@ export function ShelterOverview({user}: {user: MeUser}) {
             </Panel>
           ) : null}
 
+          {board.rescue ? <RescueBlock data={board.rescue} /> : null}
+          {board.veterinary ? <VeterinaryBlock data={board.veterinary} /> : null}
+          {board.adoption ? <AdoptionBlock data={board.adoption} /> : null}
+          {board.donations ? <DonationsBlock data={board.donations} /> : null}
+        </div>
+
+        <div className="space-y-6">
           {clear.length ? (
             <Panel title={waiting.length ? 'All clear' : 'Your queues'}>
               <ul className="px-5 pb-3">
@@ -112,9 +135,7 @@ export function ShelterOverview({user}: {user: MeUser}) {
               </ul>
             </Panel>
           ) : null}
-        </div>
 
-        <div className="space-y-6">
           <Panel title="Shelter">
             <dl className="px-5 pb-3">
               {(
@@ -132,25 +153,7 @@ export function ShelterOverview({user}: {user: MeUser}) {
             </dl>
           </Panel>
 
-          {canUse(user, 'veterinary') && data.followUps.length ? (
-            <Panel title="Follow-ups this week">
-              <ul className="px-2 pb-2">
-                {data.followUps.map(f => (
-                  <li key={f.id}>
-                    <Link
-                      href={`/admin/dashboard?tab=animals&id=${f.animalId}`}
-                      className="flex items-baseline justify-between gap-3 rounded-lg px-3 py-2 hover:bg-cream"
-                    >
-                      <span className="text-[15px]">
-                        <span className="font-medium">{f.animalName}</span> · {f.title}
-                      </span>
-                      <span className="text-[13px] text-ink-muted tabular-nums">{formatDate(f.nextDueOn)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          ) : null}
+          {tasks.length ? <TeamActivity /> : null}
         </div>
       </div>
     </div>

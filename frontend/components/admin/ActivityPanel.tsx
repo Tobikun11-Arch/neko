@@ -3,7 +3,7 @@
 import {useState} from 'react';
 
 import type {ActivityEntry} from '@/lib/api/superAdminApi';
-import {describeActivity, formatDay, formatTime} from '@/lib/admin/activity';
+import {describeActivity, formatTime, groupByDay} from '@/lib/admin/activity';
 import {ROLE_LABELS} from '@/lib/auth/redirects';
 import {useActivityQuery} from '@/lib/hooks/superAdmin/useSuperAdmin';
 import {getFriendlyErrorMessage} from '@/lib/api/getFriendlyErrorMessage';
@@ -38,14 +38,7 @@ export function ActivityPanel() {
   const {data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage} =
     useActivityQuery(withSignIns);
 
-  const entries = data?.pages.flatMap(p => p.entries) ?? [];
-  const days: {day: string; entries: ActivityEntry[]}[] = [];
-  for (const e of entries) {
-    const day = formatDay(e.createdAt);
-    const last = days[days.length - 1];
-    if (last && last.day === day) last.entries.push(e);
-    else days.push({day, entries: [e]});
-  }
+  const days = groupByDay(data?.pages.flatMap(p => p.entries) ?? []);
 
   return (
     <div className="space-y-8">

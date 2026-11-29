@@ -4,7 +4,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {Dialog} from '@base-ui/react/dialog';
-import {BarChart3, ClipboardList, Globe, HandHeart, History, IdCard, LayoutDashboard, LogOut, Menu, PawPrint, UserRound, Users} from 'lucide-react';
+import {BarChart3, CalendarClock, ClipboardList, Globe, HandHeart, History, IdCard, LayoutDashboard, LogOut, MapPinned, Menu, PawPrint, UserRound, Users} from 'lucide-react';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {DEPARTMENT_LABELS, ROLE_LABELS} from '@/lib/auth/redirects';
@@ -28,6 +28,8 @@ const isSuperAdmin = (u: MeUser) => u.role === 'super_admin';
 const TABS: Tab[] = [
   {label: 'Overview', tab: null, icon: LayoutDashboard, short: 'Home'},
   {label: 'Animals', tab: 'animals', icon: PawPrint, visible: u => canUse(u, 'rescue') || canUse(u, 'veterinary')},
+  {label: 'Rescue map', tab: 'map', icon: MapPinned, short: 'Map', visible: u => canUse(u, 'rescue')},
+  {label: 'Medical schedule', tab: 'schedule', icon: CalendarClock, short: 'Schedule', visible: u => canUse(u, 'veterinary')},
   {label: 'Verification', tab: 'guardians', icon: IdCard, short: 'Verify', visible: u => canUse(u, 'adoption')},
   {label: 'Applications', tab: 'applications', icon: ClipboardList, short: 'Apps', visible: u => canUse(u, 'adoption')},
   {label: 'Donations', tab: 'donations', icon: HandHeart, short: 'Give', visible: u => canUse(u, 'donations')},
@@ -49,6 +51,8 @@ type AdminDashboardLayoutProps = {
   applications?: React.ReactNode;
   reports?: React.ReactNode;
   donations?: React.ReactNode;
+  map?: React.ReactNode;
+  schedule?: React.ReactNode;
 };
 
 export default function AdminDashboardLayout({
@@ -60,7 +64,9 @@ export default function AdminDashboardLayout({
   guardians,
   applications,
   reports,
-  donations
+  donations,
+  map,
+  schedule
 }: AdminDashboardLayoutProps) {
   const searchParams = useSearchParams();
   const tab = searchParams.get('tab');
@@ -81,7 +87,9 @@ export default function AdminDashboardLayout({
     guardians,
     applications,
     reports,
-    donations
+    donations,
+    map,
+    schedule
   };
   const slotByTab = Object.fromEntries(
     Object.entries(slots).filter(([key]) => allowed.has(key))

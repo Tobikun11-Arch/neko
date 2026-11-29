@@ -48,6 +48,9 @@ router.post('/applications/:id/complete', adoption, shelterController.completeAp
 
 // Overview numbers for every shelter role; reports and XML exports for Admins
 router.get('/summary', requireShelter, shelterController.summary);
+// Department overview blocks and team feed: each account only gets its own departments
+router.get('/dashboard', requireShelter, shelterController.dashboard);
+router.get('/activity', requireShelter, shelterController.activity);
 router.get('/reports/adoptions.xml', adminOnly, shelterController.adoptionsXml);
 router.get('/reports/vaccinations.xml', adminOnly, shelterController.vaccinationsXml);
 router.get('/reports/schema/:name.xsd', adminOnly, shelterController.schema);
