@@ -1,142 +1,118 @@
-# Contributing to Express Next Auth Kit
+# Contributing to Neko
 
-Thank you for your interest in contributing! This document explains how to get involved.
+Thanks for your interest in contributing! Please read this guide and our
+[Code of Conduct](CODE_OF_CONDUCT.md) before you start.
 
-## Table of Contents
+## Project Layout
 
-- [Code of Conduct](#code-of-conduct)
-- [Getting Started](#getting-started)
-- [How to Contribute](#how-to-contribute)
-- [Development Setup](#development-setup)
-- [Branching & Commits](#branching--commits)
-- [Coding Standards](#coding-standards)
-- [Testing](#testing)
-- [Pull Request Process](#pull-request-process)
-- [Reporting Bugs](#reporting-bugs)
-- [Security Issues](#security-issues)
+```
+/
+├── backend/    # Express.js API
+├── frontend/   # Next.js application
+└── docs/       # Diagrams, setup guides, media
+```
 
-## Code of Conduct
+## Getting Set Up
 
-This project follows a standard code of conduct. Be respectful, constructive, and inclusive in all interactions. Harassment, discrimination, or abusive behavior will not be tolerated.
-
-## Getting Started
-
-1. **Fork** the repository on GitHub.
-2. **Clone** your fork locally:
-
-   ```bash
-   git clone https://github.com/<your-username>/express-next-auth-kit.git
-   cd express-next-auth-kit
-   ```
-
-3. Create a feature branch (see [Branching & Commits](#branching--commits)).
-
-## How to Contribute
-
-- **Bug reports** — open an issue with reproduction steps.
-- **Feature requests** — open an issue describing the use case and proposed solution.
-- **Code changes** — open a pull request. For major changes, open an issue first to discuss.
-- **Documentation** — typo fixes and doc improvements are always welcome.
-
-## Development Setup
-
-See the [README](./README.md) for full setup instructions. Quick summary:
-
-### Backend
+**Requirements:** Node.js 18+, npm, Git, a MongoDB database, and SMTP
+credentials. See [docs/CREDENTIALS.md](docs/CREDENTIALS.md).
 
 ```bash
+git clone https://github.com/Tobikun11-Arch/neko.git
+cd neko
+
+# Backend (http://localhost:5000)
 cd backend
+cp .env.example .env
 npm install
-cp .env.example .env   # fill in your values
-npm run seed:admin     # optional
-npm run dev            # http://localhost:5000
+npm run seed:admin
+npm run dev
+
+# Frontend (http://localhost:3000), in a second terminal
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
 ```
 
-### Frontend
+Never commit real `.env` files or secrets.
+
+## Branching
+
+`main` is the stable branch. **Do not commit directly to `main`.** Create a
+branch from it:
+
+| Type    | Pattern                       | Example                       |
+| ------- | ----------------------------- | ----------------------------- |
+| Feature | `feature/<short-description>` | `feature/foster-applications` |
+| Bug fix | `fix/<short-description>`     | `fix/donation-webhook`        |
+| Chore   | `chore/<short-description>`   | `chore/update-dependencies`   |
+| Docs    | `docs/<short-description>`    | `docs/api-routes`             |
 
 ```bash
-cd frontend
-npm install
-cp .env.example .env
-npm run dev            # http://localhost:3000
+git checkout main
+git pull origin main
+git checkout -b feature/foster-applications
 ```
 
-Prerequisites: Node.js 18+, MongoDB, SMTP credentials.
+## Commit Messages
 
-## Branching & Commits
+We use [Conventional Commits](https://www.conventionalcommits.org/). The full
+rules are in [.github/COMMIT_CONVENTION.md](.github/COMMIT_CONVENTION.md).
 
-- Branch from `production`.
-- Use descriptive branch names, e.g. `feat/add-mfa`, `fix/token-rotation`.
-- Follow the [Conventional Commits](https://www.conventionalcommits.org/) spec — see [`.github/COMMIT_CONVENTION.md`](./.github/COMMIT_CONVENTION.md).
-- Keep commits focused and atomic.
+```
+feat:     New feature
+fix:      Bug fix
+chore:    Maintenance, deps, config
+refactor: Code restructure, no behavior change
+docs:     Documentation updates
+```
+
+Example: `feat: add vaccination follow-up reminders`
 
 ## Coding Standards
 
-### General
-
-- TypeScript strict mode — avoid `any` in new code.
-- Never commit `.env` files — only `.env.example` is tracked.
-- Never log secrets, tokens, or passwords.
-
 ### Backend (`backend/`)
 
-- Use the `ApiError` class for all errors: `throw new ApiError(400, 'ERROR_CODE', 'Message')`.
-- Use `env` from `api/config/env.ts` — avoid `process.env` directly.
-- Validate all request bodies with Zod DTOs in `api/dtos/`.
-- Follow the repository pattern: services call repositories, never Mongoose directly.
-- Controllers stay thin — validate input, call service, send response.
-- All API errors follow the shape `{ success, code, message, details? }`.
+- Validate every request body with a Zod DTO in `api/dtos/`.
+- Keep controllers thin. Business logic goes in `api/services/`, database access in `api/repositories/`.
+- Throw `ApiError` for errors so responses keep the `{ success, code, message }` shape.
+- Read config from `api/config/env.ts`, not `process.env`.
+- Enforce roles and departments on the backend with `requireRole` / `requireDepartment`, never only in the UI.
+- Log staff actions that change data through the audit service.
 
 ### Frontend (`frontend/`)
 
-- Route API calls through `lib/api/authApi.ts` and `httpClient.ts`.
-- Normalize errors via `getFriendlyErrorMessage()` — never show raw backend messages.
-- Use shadcn/ui components from `components/ui/`.
-- React Query hooks live in `lib/hooks/`.
+- Call the API through the clients in `lib/api/`, never raw `fetch` to the backend.
+- Show errors with `getFriendlyErrorMessage()`, never raw backend messages.
+- Reuse components from `components/ui/`, `components/neko/` and `components/admin/`.
 
-## Testing
+See [backend/AGENTS.md](backend/AGENTS.md) and [frontend/AGENTS.md](frontend/AGENTS.md) for more detail.
 
-Backend tests live in `backend/tests/` (Jest + Supertest). Run them with:
+## Pull Requests
 
-```bash
-cd backend
-npm test
-```
+1. Branch off `main` and keep the change focused.
+2. Run the checks in the folder you changed:
+   - `npm run lint` in `backend/` and/or `frontend/`
+   - `npm test` in `backend/`
+   - `npm run build` in `frontend/`
+3. Open a pull request into `main` with a clear description of what changed
+   and why. Add screenshots for UI changes and link related issues (for example
+   `Closes #12`).
+4. CI must pass and a maintainer must approve before merging.
 
-- Add tests for new auth/security logic.
-- Assert against the documented error shape.
-- Do not commit failing tests.
+## Reporting Bugs and Requesting Features
 
-Frontend has no test suite yet — contributions adding tests are welcome.
+- Search existing issues first to avoid duplicates.
+- For bugs, include steps to reproduce, expected vs. actual behavior, which
+  role you were signed in as (guest, Pet Guardian, Staff and department, Admin,
+  Super Admin), and your environment (OS, Node version, browser).
+- For features, describe the problem you want solved, not only the solution.
+- Never paste real adopter data, uploaded documents, or `.env` values into an issue.
+- **Security vulnerabilities:** do not open a public issue. See
+  [SECURITY.md](SECURITY.md).
 
-## Pull Request Process
+## License
 
-1. Ensure your branch is up to date with `production`.
-2. Run lint and (backend) tests:
-
-   ```bash
-   cd backend && npm run lint && npm test
-   cd frontend && npm run lint
-   ```
-
-3. Open a PR against `production` with a clear title and description.
-4. Link related issues (e.g. `Closes #123`).
-5. A maintainer will review; address feedback promptly.
-6. Once approved, a maintainer will merge.
-
-## Reporting Bugs
-
-Open a GitHub issue including:
-
-- Expected vs. actual behavior
-- Steps to reproduce
-- Environment (Node version, OS, browser)
-- Relevant logs (redact secrets!)
-
-## Security Issues
-
-**Do not** open public issues for security vulnerabilities. See [SECURITY.md](./SECURITY.md) for responsible disclosure.
-
-## Questions?
-
-Open a discussion or issue — we're happy to help.
+By contributing, you agree that your contributions will be licensed under the
+[MIT License](LICENSE).

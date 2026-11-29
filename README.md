@@ -1,279 +1,173 @@
-# Express Next Auth Kit
+<div align="center">
 
-A production-ready full-stack boilerplate combining **Next.js 16** and **Express.js**, with a complete authentication system built in — so you can skip the setup and start building.
+<img src="frontend/public/neko-mark.svg" alt="Neko logo" width="72">
 
----
+# Neko
 
-> **Quick Setup:** Want to customize everything in one shot? Open **[CUSTOMIZE.md](./docs/CUSTOMIZE.md)**, fill in your project values (database, secrets, branding, etc.), so your AI agent can update all files for you automatically.
+**An animal shelter system for Tanza, Cavite: rescue strays, nurse them back to health,
+and match them with verified adopters.**
 
----
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) [![CI](https://github.com/Tobikun11-Arch/neko/actions/workflows/ci.yml/badge.svg)](https://github.com/Tobikun11-Arch/neko/actions) [![Status](https://img.shields.io/badge/status-in%20development-orange.svg)](#project-overview)
 
-## Features
+<a href="docs/media/preview.webm">
+  <img src="docs/media/preview.gif" alt="Preview: the Neko landing page, scrolling through the animals ready for adoption, the rescue stories, the donation campaign and the shelter visit section, then opening an animal's profile and the sign-in page" width="800">
+</a>
 
-- **Full Auth Flow** — Sign up, sign in, forgot password, email verification, and password reset
-- **JWT-based Authentication** — Secure token handling with HTTP-only cookies and token rotation
-- **Email Service** — Nodemailer-powered transactional emails with HTML templates
-- **Role-based Models** — Separate `User` and `Admin` models with a shared base schema
-- **Admin Seed Script** — One command to create an admin account
-- **Rate Limiting & Security** — Helmet, CORS, express-rate-limit, body size limits, and input sanitization
-- **Validation** — Zod schemas with DTO pattern on the backend
-- **Structured Logging** — Pino logger integration
-- **Modern Frontend** — Next.js App Router with shadcn/ui, TailwindCSS v4, and TanStack Query
-- **Friendly Error Messages** — Raw backend errors are mapped to user-friendly messages on the frontend
+<sub>Click the preview for the full-quality video.</sub>
+
+</div>
 
 ---
 
-## Project Structure
+## Project Overview
 
-### Frontend (`/frontend`)
+Neko is a full-stack web app for a dog and cat shelter in Bagtas, Tanza. The public site
+shows every animal the shelter is caring for, their rescue story, and an open donation
+campaign. Behind it, shelter staff log rescues, record vet care, verify adopters and walk
+each adoption application from first visit to going home.
 
-```
-frontend/
-├── app/
-│   ├── (admin)/                # Admin-protected routes
-│   │   ├── admin/dashboard/    # Admin dashboard with parallel routes
-│   │   └── layout.tsx          # Auth guard (redirects non-admins)
-│   ├── (auth)/                 # Auth pages
-│   │   ├── sign-in/
-│   │   ├── sign-up/
-│   │   ├── forgot-password/
-│   │   ├── reset-password/
-│   │   └── verify-email/
-│   ├── (public)/               # Public landing page
-│   └── (user)/                 # Authenticated user routes
-│       └── dashboard/          # User dashboard with parallel routes (@profile, @settings)
-├── components/ui/              # shadcn/ui components
-└── lib/
-    ├── api/                    # Axios HTTP client, auth API calls, error handling
-    │   ├── httpClient.ts       # Axios instance with interceptors and token refresh
-    │   ├── authApi.ts          # Auth API functions
-    │   └── getFriendlyErrorMessage.ts  # Maps error codes to friendly messages
-    ├── auth/                   # Redirect utilities
-    ├── hooks/auth/             # useLogout, useMeQuery (TanStack Query)
-    └── provider/               # ReactQueryProvider
-```
+It is a **monorepo** with an **Express.js** API in `backend/` and a **Next.js** app in `frontend/`.
 
-### Backend (`/backend`)
+## What's inside
 
-```
-backend/
-├── api/
-│   ├── config/                 # DB connection (Mongoose) and environment config
-│   ├── controllers/            # Route handlers
-│   ├── dtos/                   # Zod validation schemas
-│   ├── middleware/             # Auth, error handler, rate limit, sanitize, validation
-│   ├── models/                 # User & Admin models (shared BaseUser schema)
-│   │   └── base/              # BaseUser schema with timestamps
-│   ├── repositories/           # Data access layer
-│   ├── routes/                 # Express router definitions
-│   ├── services/               # Business logic (auth, email)
-│   ├── templates/              # HTML email templates
-│   └── utils/                  # Error utilities
-├── scripts/
-│   └── seed-admin.ts           # Admin seed script
-```
+### 🐾 Public site
+- **Animals board** with live counts of who is ready to meet you, plus a profile page for each animal.
+- **Rescue stories** timeline and a **visit** section with the shelter's map.
+- **Donations** to the current campaign through **Xendit** (GCash, Maya or card), with a thank-you page that tracks the payment.
 
----
+### 🏠 Pet Guardians (adopters)
+- Sign up with email + OTP verification, or **Sign in with Google**.
+- Fill out a guardian profile and upload ID and proof-of-income documents for verification.
+- Apply to adopt, follow each application's steps, or withdraw it.
+- See your own donation history.
 
-## Getting Started
+### 🩺 Shelter staff
+Staff work inside one dashboard, scoped by **department**:
 
-### Prerequisites
+| Department | What they do |
+|---|---|
+| **Rescue / Intake** | Log new animals with photos and pin the rescue spot on a map |
+| **Veterinary** | Add medical records (vaccines, treatments, follow-ups) and clear animals for adoption |
+| **Adoption** | Verify guardians, review applications, record each step and the final decision |
+| **Donations** | Run campaigns and track donations |
 
-- Node.js 18+
-- MongoDB instance (local or Atlas)
-- SMTP credentials (e.g. Gmail, Resend, Mailtrap)
+- **Activity** feed backed by an audit log of every staff action.
+- **Reports** for adoptions and vaccinations, exported as XML with XSD schemas.
 
-### 1. Clone the repo
-
-```bash
-git clone https://github.com/Tobikun11-Arch/express-next-auth-kit.git
-cd express-next-auth-kit
-```
-
-### 2. Set up the Backend
-
-```bash
-cd backend
-npm install
-cp .env.example .env
-```
-
-Fill in your `.env`:
-
-```env
-# Server
-PORT=5000
-NODE_ENV=development
-
-# Auth - generate with: node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-JWT_SECRET=your_jwt_secret_here
-JWT_REFRESH_SECRET=your_refresh_secret_here
-
-# Database
-MONGO_URI=mongodb://localhost:27017/your-db
-
-# Email
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=465
-SMTP_USER=your@email.com
-SMTP_PASS=your_app_password
-SMTP_FROM=Your App <no-reply@yourapp.com>
-
-# Cookies
-COOKIE_SECURE=false
-COOKIE_SAMESITE=strict
-
-# Seed Admin (used with `npm run seed:admin`)
-SEED_ADMIN_EMAIL=admin@example.com
-SEED_ADMIN_PASSWORD=Admin123!
-SEED_ADMIN_FIRST_NAME=Admin
-SEED_ADMIN_LAST_NAME=User
-```
-
-### 3. Seed the Admin Account
-
-```bash
-npm run seed:admin
-```
-
-This creates an admin user in your MongoDB `admins` collection. Default credentials are in your `.env` — **change the password after first login**.
-
-You can re-run this command safely — it skips if the admin already exists.
-
-### 4. Start the Backend
-
-```bash
-npm run dev
-```
-
-Backend runs at `http://localhost:5000`.
-
-### 5. Set up the Frontend
-
-Open a new terminal:
-
-```bash
-cd frontend
-npm install
-cp .env.example .env
-```
-
-The default `.env` is already configured for local development:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:5000/api
-```
-
-### 6. Start the Frontend
-
-```bash
-npm run dev
-```
-
-Frontend runs at `http://localhost:3000`.
-
----
-
-## Login
-
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | `admin@example.com` | `Admin123!` |
-| User | Register via `/sign-up` | — |
-
-Admin users are redirected to `/admin/dashboard`. Regular users go to `/dashboard`.
-
----
-
-## Auth API Routes
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/auth/register` | Create a new user account |
-| `POST` | `/api/auth/verify` | Verify email with OTP code |
-| `POST` | `/api/auth/resend-verification` | Resend verification code |
-| `POST` | `/api/auth/login` | Sign in (returns JWT in HTTP-only cookies) |
-| `POST` | `/api/auth/refresh` | Refresh access token |
-| `POST` | `/api/auth/logout` | Clear session and revoke refresh token |
-| `GET` | `/api/auth/me` | Get current authenticated user |
-| `POST` | `/api/auth/forgot-password` | Send password reset code |
-| `POST` | `/api/auth/verify-reset-code` | Verify password reset code |
-| `POST` | `/api/auth/resend-reset-code` | Resend password reset code |
-| `POST` | `/api/auth/reset-password` | Reset password with code |
-
----
+### 🛡️ Admins
+- **Super Admin** creates Admin and Staff accounts (with temporary passwords changed on first login) and sees the shelter-wide overview.
+- **Admins** work across every department, while Staff see only the one they are assigned to.
 
 ## Tech Stack
 
-### Frontend
+| Layer | Technology |
+|---|---|
+| **Frontend** | Next.js 16 (App Router), React 19, TypeScript, TailwindCSS v4, shadcn/ui, TanStack Query v5, Axios |
+| **UI extras** | Three.js (the yarn ball), GSAP, Lottie, Leaflet maps, Sonner toasts |
+| **Backend** | Express.js, TypeScript, Mongoose (MongoDB), Zod, Pino |
+| **Auth** | JWT access + rotating refresh tokens in HTTP-only cookies, CSRF tokens, bcrypt, Google OAuth |
+| **Services** | Xendit (donations), Cloudinary (photos), Nodemailer (email), GraphQL endpoint for public reads |
+| **Testing** | Jest + Supertest |
 
-| Package | Purpose |
-|---------|---------|
-| Next.js 16 | App Router, SSR, routing |
-| React 19 | UI framework |
-| TailwindCSS v4 | Utility-first styling |
-| shadcn/ui | Accessible component primitives |
-| TanStack Query v5 | Server state management |
-| Axios | HTTP client with interceptors |
-| input-otp | OTP input for email verification |
-| lucide-react | Icon library |
+## Project Structure
 
-### Backend
+```
+/
+├── backend/                # Express.js API
+│   ├── api/
+│   │   ├── controllers/    # Route handlers (auth, animals, shelter, guardian, donations, staff)
+│   │   ├── dtos/           # Zod request schemas
+│   │   ├── graphql/        # Public GraphQL schema
+│   │   ├── middleware/     # Auth, CSRF, department checks, rate limit, sanitize
+│   │   ├── models/         # Animal, MedicalRecord, AdoptionApplication, Donation, Campaign, AuditLog, ...
+│   │   ├── repositories/   # Data access layer
+│   │   ├── routes/         # /auth, /shelter, /guardian, /donations, /staff, /super-admin
+│   │   ├── services/       # Business logic
+│   │   └── templates/      # Email templates
+│   ├── scripts/seed-admin.ts
+│   └── tests/
+├── frontend/               # Next.js app
+│   ├── app/
+│   │   ├── (public)/       # Landing page, animal profiles, donate, docs
+│   │   ├── (auth)/         # Sign in / up, verify email, forgot / reset password
+│   │   ├── (user)/         # Pet Guardian dashboard
+│   │   └── (admin)/        # Staff and admin dashboard
+│   ├── components/         # neko/, admin/, ui/
+│   └── lib/                # API client, hooks, providers
+├── docs/                   # Diagrams (ERD, DFD, architecture), setup guides, media
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── LICENSE
+└── SECURITY.md
+```
 
-| Package | Purpose |
-|---------|---------|
-| Express.js | HTTP server framework |
-| Mongoose | MongoDB ODM |
-| jsonwebtoken | JWT creation and verification |
-| bcrypt | Password hashing |
-| Zod | Schema validation |
-| Nodemailer | Transactional email |
-| Helmet | HTTP security headers |
-| express-rate-limit | API rate limiting |
-| Pino | Structured logging |
+Diagrams live in [`docs/diagrams/`](docs/diagrams): [ERD](docs/diagrams/Neko-ERD.jpg), [System Architecture](docs/diagrams/Neko-System-Architecture.jpg), [DFD Level 0](docs/diagrams/Neko-DFD-Level0.jpg) and [Level 1](docs/diagrams/Neko-DFD-Level1.jpg).
 
----
+## Prerequisites
+
+- [Node.js](https://nodejs.org/) 18+ and npm
+- A MongoDB database (local or Atlas)
+- SMTP credentials for verification emails
+- Optional: Xendit keys (donations), Cloudinary (photos), a Google OAuth client ID (Google sign-in)
+
+[`docs/CREDENTIALS.md`](docs/CREDENTIALS.md) walks through getting each one.
+
+## Getting Started
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Tobikun11-Arch/neko.git
+cd neko
+```
+
+### 2. Set up the backend
+
+```bash
+cd backend
+cp .env.example .env     # fill in your values
+npm install
+npm run seed:admin       # creates the Super Admin from SEED_ADMIN_* in .env
+npm run dev
+```
+
+Backend runs on `http://localhost:5000`.
+
+### 3. Set up the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Frontend runs on `http://localhost:3000`.
+
+Leave `XENDIT_SECRET_KEY` or `GOOGLE_CLIENT_ID` empty and the app hides online donations or the Google button. Never commit your real `.env` files.
 
 ## Available Scripts
 
-### Backend
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start dev server with hot reload |
-| `npm run build` | Compile TypeScript |
-| `npm start` | Start production server |
-| `npm run seed:admin` | Seed an admin account |
-| `npm run lint` | Run ESLint |
-| `npm test` | Run tests with Jest |
-
-### Frontend
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start Next.js dev server |
-| `npm run build` | Build for production |
-| `npm start` | Start production server |
-| `npm run lint` | Run ESLint |
-
----
-
-## Deployment
-
-Both the frontend and backend include configuration for **Vercel** deployment (`vercel.json` in `/backend`). You can deploy them independently.
-
-For the backend, make sure to set all environment variables in your Vercel project settings.
-
----
+| Folder | Command | Description |
+|---|---|---|
+| `backend` | `npm run dev` | Start the API with hot reload |
+| `backend` | `npm run build` / `npm start` | Compile and run for production |
+| `backend` | `npm run seed:admin` | Create the Super Admin account |
+| `backend` | `npm test` | Run the Jest test suite |
+| `frontend` | `npm run dev` | Start the Next.js dev server |
+| `frontend` | `npm run build` / `npm start` | Build and run for production |
+| both | `npm run lint` | Run ESLint |
 
 ## Contributing
 
-Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines on how to get started, coding standards, and the pull request process.
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) first.
 
-For major changes, please open an issue first to discuss what you'd like to change.
+## Security
 
----
+Please do not open public issues for vulnerabilities. See [SECURITY.md](SECURITY.md) for how to report them privately.
 
 ## License
 
-This project is licensed under the [MIT License](./LICENSE).
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Joenel Sevellejo.
