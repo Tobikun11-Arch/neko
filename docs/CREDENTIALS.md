@@ -1,6 +1,6 @@
 # How to Get Your Credentials
 
-This guide walks you through getting every external credential this boilerplate needs. If you're using an AI agent, it can read this file and guide you step by step.
+This guide walks you through getting every external credential Neko needs. If you're using an AI agent, it can read this file and guide you step by step.
 
 ---
 
@@ -78,7 +78,7 @@ You need an email service to send verification and password reset emails.
 | `SMTP_PORT` | `465` |
 | `SMTP_USER` | `your-email@gmail.com` |
 | `SMTP_PASS` | `your-16-char-app-password` |
-| `SMTP_FROM` | `Your App Name <your-email@gmail.com>` |
+| `SMTP_FROM` | `Neko <your-email@gmail.com>` |
 
 ### Option B: Resend (Modern, generous free tier)
 

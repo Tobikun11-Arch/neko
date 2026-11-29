@@ -7,6 +7,8 @@
 **An animal shelter system for Tanza, Cavite: rescue strays, nurse them back to health,
 and match them with verified adopters.**
 
+[**Live site → neko-ecru-alpha.vercel.app**](https://neko-ecru-alpha.vercel.app)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) [![CI](https://github.com/Tobikun11-Arch/neko/actions/workflows/ci.yml/badge.svg)](https://github.com/Tobikun11-Arch/neko/actions) [![Status](https://img.shields.io/badge/status-in%20development-orange.svg)](#project-overview)
 
 <a href="docs/media/preview.webm">
