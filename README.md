@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="frontend/public/neko-mark.svg" alt="Neko logo" width="72">
+<img src="frontend/public/neko-logo.png" alt="Neko logo" width="72">
 
 # Neko
 
