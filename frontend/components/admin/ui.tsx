@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {cn} from '@/lib/utils';
 import {PawLoader} from '@/components/neko/PawLoader';
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 
 /** Building blocks for the shelter dashboard, in the Neko style (see DESIGN.md) */
 
@@ -179,7 +180,7 @@ export function StatusDot({tone, children}: {tone: 'ok' | 'warn' | 'off'; childr
 export const textareaClass =
   'min-h-24 rounded-lg border-ink/20 bg-white px-3 py-2 text-[14px] text-ink md:text-[14px] placeholder:text-ink-soft/60 focus-visible:border-ember focus-visible:ring-2 focus-visible:ring-ember/20';
 
-/** Row of filter buttons (status / type) */
+/** Filter dropdown (status / type), labelled so it reads "Status: All" */
 export function FilterChips<T extends string>({
   label,
   options,
@@ -191,26 +192,21 @@ export function FilterChips<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
+  const items = options.map(o => ({value: o.value, label: o.count !== undefined ? `${o.label} (${o.count})` : o.label}));
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map(o => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            'rounded-full border px-3.5 py-1.5 text-[14px] transition-colors',
-            value === o.value
-              ? 'border-ink bg-ink text-paper'
-              : 'border-ink/20 bg-white text-ink-soft hover:border-ink/50 hover:text-ink'
-          )}
-        >
-          {o.label}
-          {o.count !== undefined ? <span className="ml-1.5 tabular-nums opacity-70">{o.count}</span> : null}
-        </button>
-      ))}
-    </div>
+    <Select items={items} value={value} onValueChange={v => v && onChange(v as T)}>
+      <SelectTrigger aria-label={label} className={cn(fieldClass, 'w-auto min-w-44 gap-2')}>
+        <span className="text-ink-soft">{label}:</span>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map(o => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

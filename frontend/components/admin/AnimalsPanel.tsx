@@ -21,6 +21,7 @@ import {
   toDateInput
 } from '@/lib/neko/labels';
 import {SimpleSelect} from '@/components/admin/SimpleSelect';
+import {LocationPicker} from '@/components/admin/LocationPicker';
 import {BackLink, DetailList, Field, FilterChips, NekoButton, Notice, PageHeader, Panel, StatusDot, fieldClass, textareaClass, SkeletonRows, SkeletonPage} from '@/components/admin/ui';
 
 const BASE = '/admin/dashboard?tab=animals';
@@ -422,6 +423,9 @@ function AnimalForm({animal}: {animal?: ShelterAnimal}) {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lat, setLat] = useState(animal?.rescueLat?.toString() ?? '');
+  const [lng, setLng] = useState(animal?.rescueLng?.toString() ?? '');
+  const toCoord = (v: string) => (v.trim() === '' || !Number.isFinite(+v) ? null : +v);
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -523,15 +527,57 @@ function AnimalForm({animal}: {animal?: ShelterAnimal}) {
               <Field id="rescueAddress" label="Exact spot (staff only)">
                 <Input id="rescueAddress" name="rescueAddress" className={fieldClass} placeholder="Near the public market" defaultValue={animal?.rescueAddress} />
               </Field>
+              <div className="grid gap-2">
+                <p className="text-[14px] font-medium text-ink">Pin on the map</p>
+                <LocationPicker
+                  lat={toCoord(lat)}
+                  lng={toCoord(lng)}
+                  onPick={(la, ln) => {
+                    setLat(String(la));
+                    setLng(String(ln));
+                  }}
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    className="text-[13px] font-semibold text-ember underline-offset-2 hover:underline"
+                    onClick={() => {
+                      if (!navigator.geolocation) return toast.error('Location is not available in this browser.');
+                      navigator.geolocation.getCurrentPosition(
+                        ({coords}) => {
+                          setLat(coords.latitude.toFixed(6));
+                          setLng(coords.longitude.toFixed(6));
+                        },
+                        () => toast.error('Could not get your location. Allow location access and try again.'),
+                        {enableHighAccuracy: true, timeout: 10000}
+                      );
+                    }}
+                  >
+                    Use my current location
+                  </button>
+                  {lat || lng ? (
+                    <button
+                      type="button"
+                      className="text-[13px] text-ink-soft underline-offset-2 hover:underline"
+                      onClick={() => {
+                        setLat('');
+                        setLng('');
+                      }}
+                    >
+                      Clear pin
+                    </button>
+                  ) : null}
+                </div>
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <Field id="rescueLat" label="Latitude">
-                  <Input id="rescueLat" name="rescueLat" inputMode="decimal" className={fieldClass} placeholder="14.3944" defaultValue={animal?.rescueLat ?? ''} />
+                  <Input id="rescueLat" name="rescueLat" inputMode="decimal" className={fieldClass} placeholder="14.3944" value={lat} onChange={e => setLat(e.target.value)} />
                 </Field>
                 <Field id="rescueLng" label="Longitude">
-                  <Input id="rescueLng" name="rescueLng" inputMode="decimal" className={fieldClass} placeholder="120.8531" defaultValue={animal?.rescueLng ?? ''} />
+                  <Input id="rescueLng" name="rescueLng" inputMode="decimal" className={fieldClass} placeholder="120.8531" value={lng} onChange={e => setLng(e.target.value)} />
                 </Field>
               </div>
-              <p className="text-[13px] text-ink-soft">Optional. Used for the rescue map.</p>
+              <p className="text-[13px] text-ink-soft">Optional. Tap the map where they were found. Used for the rescue map.</p>
             </div>
           </Panel>
 
