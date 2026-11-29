@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import {useRouter, useSearchParams} from 'next/navigation';
-import {ClipboardList, HandHeart, Home, LogOut, PawPrint, UserRound, IdCard} from 'lucide-react';
+import {ClipboardList, HandHeart, Home, LogOut, PanelLeftClose, PanelLeftOpen, PawPrint, UserRound, IdCard} from 'lucide-react';
 import {useLogout} from '@/lib/hooks/auth/useLogout';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
-import {NekoLogo} from '@/components/neko/Logo';
+import {NekoLogo, NekoMark} from '@/components/neko/Logo';
+import {useSidebarCollapsed} from '@/lib/hooks/useSidebarCollapsed';
 import {Avatar} from '@/components/neko/Avatar';
 import {cn} from '@/lib/utils';
 
@@ -35,6 +36,7 @@ export default function DashboardLayout({children, profile, animals, application
   const router = useRouter();
   const logoutMutation = useLogout();
   const {data: me} = useMeQuery();
+  const {collapsed, toggle} = useSidebarCollapsed();
 
   const slotByTab: Record<string, React.ReactNode | undefined> = {profile, animals, applications, account, donations};
   const content = tab && slotByTab[tab] ? slotByTab[tab] : children;
@@ -47,12 +49,27 @@ export default function DashboardLayout({children, profile, animals, application
 
   return (
     <div className="neko-dash flex min-h-screen bg-paper text-ink">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-ink/10 bg-white md:flex">
-        <div className="px-6 pt-6 pb-5">
+      <aside
+        className={cn(
+          'sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-ink/10 bg-white transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex',
+          collapsed ? 'w-[72px]' : 'w-64'
+        )}
+      >
+        <div className={cn('flex pt-6 pb-5', collapsed ? 'justify-center' : 'px-6')}>
           <Link href="/dashboard" aria-label="Dashboard home">
-            <NekoLogo />
+            {collapsed ? <NekoMark className="text-ember" /> : <NekoLogo />}
           </Link>
         </div>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="absolute top-8 -right-3.5 flex size-7 items-center justify-center rounded-full border border-ink/15 bg-white text-ink-muted shadow-sm hover:border-ink/30 hover:text-ink"
+        >
+          {collapsed ? <PanelLeftOpen size={14} strokeWidth={2} /> : <PanelLeftClose size={14} strokeWidth={2} />}
+        </button>
         <nav aria-label="Dashboard" className="flex flex-1 flex-col gap-1 px-3">
           {TABS.map(item => {
             const Icon = item.icon;
@@ -62,24 +79,30 @@ export default function DashboardLayout({children, profile, animals, application
                 key={item.label}
                 href={hrefFor(item.tab)}
                 aria-current={active ? 'page' : undefined}
+                title={collapsed ? item.label : undefined}
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors',
+                  collapsed && 'justify-center',
                   active
                     ? 'bg-cream font-medium text-ink'
                     : 'text-ink-soft hover:bg-cream/70 hover:text-ink'
                 )}
               >
                 <Icon size={18} strokeWidth={1.75} className={cn('shrink-0', active ? 'text-ink' : 'text-ink-muted')} />
-                {item.label}
+                <span className={cn('whitespace-nowrap', collapsed && 'sr-only')}>{item.label}</span>
               </Link>
             );
           })}
         </nav>
         {me ? (
           <div className="mx-3 border-t border-ink/10 pt-3">
-            <Link href="/dashboard?tab=account" className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-cream/70">
-              <Avatar user={me.user} className="size-9 text-[13px]" />
-              <span className="min-w-0">
+            <Link
+              href="/dashboard?tab=account"
+              title={collapsed ? `${me.user.firstName} ${me.user.lastName}` : undefined}
+              className={cn('flex items-center gap-3 rounded-lg py-2 hover:bg-cream/70', collapsed ? 'justify-center' : 'px-3')}
+            >
+              <Avatar user={me.user} className="size-9 shrink-0 text-[13px]" />
+              <span className={cn('min-w-0', collapsed && 'sr-only')}>
                 <span className="block truncate text-[14px] font-medium">
                   {me.user.firstName} {me.user.lastName}
                 </span>
@@ -95,10 +118,14 @@ export default function DashboardLayout({children, profile, animals, application
             type="button"
             onClick={handleLogout}
             disabled={logoutMutation.isPending}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] text-ink-soft hover:bg-cream/70 hover:text-ink disabled:opacity-50"
+            title={collapsed ? 'Log out' : undefined}
+            className={cn(
+              'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] text-ink-soft hover:bg-cream/70 hover:text-ink disabled:opacity-50',
+              collapsed && 'justify-center'
+            )}
           >
             <LogOut size={16} className="shrink-0" />
-            {logoutMutation.isPending ? 'Logging out…' : 'Log out'}
+            <span className={cn('whitespace-nowrap', collapsed && 'sr-only')}>{logoutMutation.isPending ? 'Logging out…' : 'Log out'}</span>
           </button>
         </div>
       </aside>

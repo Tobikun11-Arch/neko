@@ -33,7 +33,7 @@ export default function CustomerLayout({
     }
   }, [data, isSignedOut, isSuccess, router]);
 
-  if (isLoading || isFetching || isError || isRedirecting) return <Loading />;
+  if (isLoading || isFetching || isError || isRedirecting) return <Loading variant="stretch" />;
 
   return <>{children}</>;
 }

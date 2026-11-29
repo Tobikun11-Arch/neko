@@ -5,6 +5,7 @@ import {useSearchParams} from 'next/navigation';
 import {useDonationStatus} from '@/lib/hooks/donations/useDonations';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {peso} from '@/lib/mock/neko';
+import {NekoLoader} from '@/components/neko/NekoLoader';
 
 /** Where Xendit sends the donor back to after paying (or cancelling) */
 export function DonationThanks() {
@@ -21,6 +22,7 @@ export function DonationThanks() {
 
   let heading: string;
   let body: string;
+  let waiting = false;
 
   if (!id || error) {
     heading = 'We couldn’t find that donation';
@@ -28,12 +30,14 @@ export function DonationThanks() {
   } else if (isLoading || !data) {
     heading = 'Checking your payment…';
     body = 'This only takes a moment.';
+    waiting = true;
   } else if (data.status === 'paid') {
     heading = 'Thank you.';
     body = `Your ${peso(data.amount)}${data.campaignTitle ? ` for “${data.campaignTitle}”` : ''} went through. It’s already on the fundraiser total.`;
   } else if (data.status === 'pending' && !cancelled) {
     heading = 'Almost there…';
     body = 'We’re waiting for the payment provider to confirm. Some payments (like bank transfers) take a few minutes; this page will update.';
+    waiting = true;
   } else {
     heading = 'The payment didn’t go through';
     body = 'You were not charged. You can try again whenever you like.';
@@ -42,6 +46,7 @@ export function DonationThanks() {
   return (
     <section className="flex min-h-[calc(100svh-4rem)] items-center">
       <div className="mx-auto w-full max-w-2xl px-5 py-20 sm:px-8" role="status" aria-live="polite">
+        {waiting && <NekoLoader variant="play" label="Checking payment" className="mb-6 size-32" />}
         <h1 className="font-display text-5xl font-semibold tracking-tight sm:text-6xl">{heading}</h1>
         <p className="mt-6 text-lg leading-relaxed text-ink-soft">{body}</p>
         <Link

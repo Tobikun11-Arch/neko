@@ -44,8 +44,8 @@ export const metadata: Metadata = {
   description:
     'Neko rescues dogs and cats from the streets of Tanza, Cavite and finds them homes.',
   icons: {
-    icon: [{url: '/neko-mark.svg', type: 'image/svg+xml'}],
-    apple: '/neko-mark.svg'
+    icon: [{url: '/neko-logo.png', type: 'image/png'}],
+    apple: '/neko-logo.png'
   },
   openGraph: {
     title: 'Neko — Animal Shelter in Tanza, Cavite',

@@ -104,7 +104,7 @@ export function AnimalPolaroid({animal: a, tilt = 0, large}: {animal: PublicAnim
   const photo = assetUrl(a.photo);
   return (
     <Polaroid
-      src={photo ?? '/neko-mark.svg'}
+      src={photo ?? '/neko-logo.png'}
       alt={`${a.name}, a ${a.type}`}
       unoptimized
       tilt={tilt}

@@ -1,13 +1,10 @@
-import {NekoMark} from '@/components/neko/Logo';
-import {PawLoader} from '@/components/neko/PawLoader';
+import {NekoLoader, type NekoLoaderVariant} from '@/components/neko/NekoLoader';
 
-export default function Loading() {
+export default function Loading({variant = 'dream'}: {variant?: NekoLoaderVariant}) {
   return (
-    <div
-      className="flex min-h-screen flex-col items-center justify-center gap-3 bg-paper font-body text-ink-soft"
-    >
-      <NekoMark className="size-10 text-ember" />
-      <PawLoader className="text-[22px] text-ember-bright" label="Loading" />
+    <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-paper font-body text-ink-soft">
+      <NekoLoader variant={variant} className="size-40" />
+      <p className="text-[14px]">Loading…</p>
     </div>
   );
 }

@@ -26,7 +26,7 @@ const AuthLayout = ({children}: AuthLayoutProps) => {
     router.replace(getDashboardPath(data.user.type));
   }, [data, isSuccess, router]);
 
-  if (isLoading || isFetching) return <Loading />;
+  if (isLoading || isFetching) return <Loading variant="stretch" />;
 
   return (
     <div className="flex min-h-screen bg-paper font-body text-ink">

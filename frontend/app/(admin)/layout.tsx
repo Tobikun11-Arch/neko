@@ -34,7 +34,7 @@ export default function AdminLayout({
     }
   }, [data, isSignedOut, isSuccess, router]);
 
-  if (isLoading || isFetching || isError || isRedirecting) return <Loading />;
+  if (isLoading || isFetching || isError || isRedirecting) return <Loading variant="stretch" />;
 
   // New Admin/Staff accounts must replace the Super Admin's temporary password first
   if (data?.user.mustChangePassword) return <ChangeTemporaryPassword user={data.user} />;
