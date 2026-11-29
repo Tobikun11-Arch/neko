@@ -140,26 +140,22 @@ ${rows}
 `;
   },
 
-  /** Follow-ups (next doses) due within the next N days, newest record per animal+title */
-  /** Open follow-ups due within `days` (overdue ones included), oldest due first */
-  async upcomingFollowUps(days: number) {
+  /**
+   * Open follow-ups for these animals (the ones still in care) due within `days`,
+   * overdue ones included however old, oldest due first.
+   */
+  async upcomingFollowUps(days: number, animals: {id: string; name: string}[]) {
     const until = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-    const due = await medicalRepository.listDueBy(until);
-    const ids = [...new Set(due.map(r => String(r.animalId)))];
-    const [animals, records] = await Promise.all([
-      Promise.all(ids.map(id => animalRepository.findById(id))),
-      medicalRepository.listByAnimals(ids)
-    ]);
-    const byId = new Map(animals.filter(Boolean).map(a => [a!.id as string, a!]));
-    return openFollowUps(due, records)
-      .filter(r => byId.get(String(r.animalId))?.status !== 'adopted')
-      .map(r => ({
-        id: String(r._id),
-        animalId: String(r.animalId),
-        animalName: byId.get(String(r.animalId))?.name ?? 'Unknown',
-        title: r.title,
-        type: r.type,
-        nextDueOn: r.nextDueOn
-      }));
+    const ids = animals.map(a => a.id);
+    const [due, records] = await Promise.all([medicalRepository.listDueBy(until, ids), medicalRepository.listByAnimals(ids)]);
+    const names = new Map(animals.map(a => [a.id, a.name]));
+    return openFollowUps(due, records).map(r => ({
+      id: String(r._id),
+      animalId: String(r.animalId),
+      animalName: names.get(String(r.animalId)) ?? 'Unknown',
+      title: r.title,
+      type: r.type,
+      nextDueOn: r.nextDueOn
+    }));
   }
 };

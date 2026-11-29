@@ -44,11 +44,16 @@ export const departmentsOf = (s: Staff): Department[] =>
   s.role === 'admin' || s.role === 'super_admin' ? [...DEPARTMENTS] : s.department ? [s.department] : [];
 
 async function rescueBlock(now: Date, active: Awaited<ReturnType<typeof animalService.list>>) {
-  const [thisMonth, lastMonth, barangays] = await Promise.all([
-    animalRepository.countRescued(manilaMonthStart(now), now),
-    animalRepository.countRescued(manilaMonthStart(now, -1), new Date(manilaMonthStart(now).getTime() - 1)),
+  const [monthly, barangays] = await Promise.all([
+    animalRepository.rescuedPerMonth(manilaMonthStart(now, -5)),
     animalRepository.topBarangays(new Date(now.getTime() - 90 * DAY), 5)
   ]);
+  const counts = new Map(monthly.map(m => [m._id, m.n]));
+  // the last 6 Manila months, this one last
+  const perMonth = Array.from({length: 6}, (_, i) => {
+    const month = manilaDay(manilaMonthStart(now, i - 5)).slice(0, 7);
+    return {month, count: counts.get(month) ?? 0};
+  });
   const missing = active
     .map(a => ({
       id: a.id,
@@ -62,8 +67,7 @@ async function rescueBlock(now: Date, active: Awaited<ReturnType<typeof animalSe
     }))
     .filter(a => a.missing.length);
   return {
-    rescuedThisMonth: thisMonth,
-    rescuedLastMonth: lastMonth,
+    perMonth,
     topBarangays: barangays.map(b => ({barangay: b._id, count: b.n})),
     missingInfo: missing.slice(0, 8),
     missingInfoTotal: missing.length
@@ -71,7 +75,7 @@ async function rescueBlock(now: Date, active: Awaited<ReturnType<typeof animalSe
 }
 
 async function veterinaryBlock(now: Date, active: Awaited<ReturnType<typeof animalService.list>>) {
-  const followUps = await reportService.upcomingFollowUps(60);
+  const followUps = await reportService.upcomingFollowUps(60, active);
   const inRecovery = active
     .filter(a => a.status === 'in_recovery')
     .sort((a, b) => +new Date(a.rescuedOn) - +new Date(b.rescuedOn));
@@ -88,15 +92,17 @@ async function veterinaryBlock(now: Date, active: Awaited<ReturnType<typeof anim
   };
 }
 
-async function adoptionBlock(now: Date) {
+async function adoptionBlock(now: Date, isAdmin: boolean) {
   const [pipeline, open] = await Promise.all([
     applicationRepository.countByStatus(),
     applicationService.list(OPEN_STATUSES)
   ]);
   const staleBefore = now.getTime() - 7 * DAY;
-  // approved ones wait on the handover visit, not on a review, so they are not "stuck"
+  // approved ones wait on the handover visit, not a review; recommended ones wait on an Admin,
+  // so Staff only see what they can move themselves
   const stale = open
-    .filter(a => a.status !== 'approved' && new Date(a.updatedAt).getTime() < staleBefore)
+    .filter(a => a.status !== 'approved' && (isAdmin || a.status !== 'recommended'))
+    .filter(a => new Date(a.updatedAt).getTime() < staleBefore)
     .sort((a, b) => +new Date(a.updatedAt) - +new Date(b.updatedAt));
   const interviews = open
     .filter(a => a.status === 'interview_scheduled' && a.interviewAt)
@@ -171,7 +177,7 @@ export const dashboardService = {
     const [rescue, veterinary, adoption, donations] = await Promise.all([
       has('rescue') ? rescueBlock(now, active) : null,
       has('veterinary') ? veterinaryBlock(now, active) : null,
-      has('adoption') ? adoptionBlock(now) : null,
+      has('adoption') ? adoptionBlock(now, staff.role !== 'staff') : null,
       has('donations') ? donationsBlock(now) : null
     ]);
     return {rescue, veterinary, adoption, donations};

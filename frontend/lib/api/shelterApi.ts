@@ -144,8 +144,8 @@ type BoardApplication = {
 /** Overview blocks; each is null unless the account works in that department */
 export type ShelterDashboard = {
   rescue: {
-    rescuedThisMonth: number;
-    rescuedLastMonth: number;
+    /** the last 6 months, this month last; month is "YYYY-MM" */
+    perMonth: {month: string; count: number}[];
     topBarangays: {barangay: string; count: number}[];
     missingInfo: {id: string; name: string; photo: string | null; missing: ('photo' | 'pin' | 'story')[]}[];
     missingInfoTotal: number;

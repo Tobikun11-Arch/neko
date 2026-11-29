@@ -42,6 +42,8 @@ describe('Manila calendar helpers', () => {
     expect(manilaMonthStart(now).toISOString()).toBe('2026-11-30T16:00:00.000Z');
     expect(manilaMonthStart(now, -1).toISOString()).toBe('2026-10-31T16:00:00.000Z');
     expect(manilaDay(now)).toBe('2026-12-01');
+    // what the rescue chart uses as month keys
+    expect(manilaDay(manilaMonthStart(now, -5)).slice(0, 7)).toBe('2026-07');
   });
 });
 

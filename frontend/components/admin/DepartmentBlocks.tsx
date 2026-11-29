@@ -51,6 +51,48 @@ function Meter({value, max, label}: {value: number; max: number; label: string})
   );
 }
 
+/**
+ * Small column chart. `summary` is the sentence screen readers get instead of the bars;
+ * each column's `title` shows its exact value on hover.
+ */
+function Columns({
+  columns,
+  summary,
+  caption,
+  thin
+}: {
+  columns: {key: string; value: number; title: string; label?: string}[];
+  summary: string;
+  caption?: React.ReactNode;
+  thin?: boolean;
+}) {
+  const max = Math.max(1, ...columns.map(c => c.value));
+  return (
+    <figure className="px-5 pb-4">
+      <div role="img" aria-label={summary} className={cn('flex h-24 items-end', thin ? 'gap-[3px]' : 'gap-3')}>
+        {columns.map(c => (
+          <div
+            key={c.key}
+            title={c.title}
+            className={cn('flex-1 rounded-t-sm', c.value ? 'bg-ember' : 'bg-ink/8')}
+            style={{height: c.value ? `${Math.max(6, (c.value / max) * 100)}%` : '3px'}}
+          />
+        ))}
+      </div>
+      {columns.some(c => c.label) ? (
+        <div aria-hidden className="mt-1.5 flex gap-3 text-center text-[12px] text-ink-muted">
+          {columns.map(c => (
+            <span key={c.key} className="flex-1">
+              {c.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {caption ? <figcaption className="mt-1.5 flex justify-between text-[12px] text-ink-muted tabular-nums">{caption}</figcaption> : null}
+    </figure>
+  );
+}
+
 /** One row in a list of things to open */
 function Row({href, title, detail, aside, urgent}: {href: string; title: React.ReactNode; detail?: React.ReactNode; aside?: React.ReactNode; urgent?: boolean}) {
   return (
@@ -73,13 +115,19 @@ function Row({href, title, detail, aside, urgent}: {href: string; title: React.R
 const MISSING_LABELS = {photo: 'No photo', pin: 'No map pin', story: 'No rescue story'} as const;
 
 export function RescueBlock({data}: {data: NonNullable<ShelterDashboard['rescue']>}) {
+  const months = data.perMonth.map(m => ({...m, name: monthFmt.format(new Date(`${m.month}-01T00:00:00`))}));
+  const [last, current] = months.slice(-2);
   return (
     <>
       <Panel title="Rescues" action={<TextLink href="/admin/dashboard?tab=map">Rescue map</TextLink>}>
         <p className="px-5 pb-3 text-[15px] text-ink-soft">
-          <span className="font-medium text-ink">{plural(data.rescuedThisMonth, 'animal')}</span> rescued so far in {monthName(0)},{' '}
-          {data.rescuedLastMonth} in {monthName(-1)}.
+          <span className="font-medium text-ink">{plural(current.count, 'animal')}</span> rescued so far in {current.name}, {last.count} in{' '}
+          {last.name}.
         </p>
+        <Columns
+          columns={months.map(m => ({key: m.month, value: m.count, title: `${m.name}: ${plural(m.count, 'rescue')}`, label: m.name.slice(0, 3)}))}
+          summary={`Rescues per month: ${months.map(m => `${m.name} ${m.count}`).join(', ')}`}
+        />
         {data.topBarangays.length ? (
           <>
             <p className="px-5 pb-2 text-[13px] text-ink-muted">Where they were found, last 90 days</p>
@@ -200,13 +248,15 @@ export function VeterinaryBlock({data}: {data: NonNullable<ShelterDashboard['vet
 
 // ---------- Adoption ----------
 
-const PIPELINE: ApplicationStatus[] = ['submitted', 'under_review', 'interview_scheduled', 'recommended', 'approved', 'completed'];
+// open stages only; "completed" is all-time and would dwarf them, so it is a sentence instead
+const PIPELINE: ApplicationStatus[] = ['submitted', 'under_review', 'interview_scheduled', 'recommended', 'approved'];
 
 export function AdoptionBlock({data}: {data: NonNullable<ShelterDashboard['adoption']>}) {
   return (
     <>
       <Panel title="Adoption pipeline" action={<TextLink href={APPLICATIONS}>Applications</TextLink>}>
         <BarList rows={PIPELINE.map(s => ({key: s, label: APPLICATION_LABELS[s], value: data.pipeline[s] ?? 0}))} />
+        <p className="px-5 pb-4 text-[13px] text-ink-soft">{plural(data.pipeline.completed ?? 0, 'adoption')} completed so far.</p>
       </Panel>
 
       {data.interviews.length ? (
@@ -246,33 +296,8 @@ export function AdoptionBlock({data}: {data: NonNullable<ShelterDashboard['adopt
 
 const shortDay = new Intl.DateTimeFormat('en-PH', {month: 'short', day: 'numeric'});
 
-/** Paid total per day for the last 30 days */
-function DayBars({days}: {days: {date: string; total: number}[]}) {
-  const max = Math.max(1, ...days.map(d => d.total));
-  const sum = days.reduce((s, d) => s + d.total, 0);
-  const label = (d: {date: string; total: number}) => `${shortDay.format(new Date(`${d.date}T00:00:00`))}: ${peso(d.total)}`;
-  return (
-    <figure className="px-5 pb-4">
-      <div role="img" aria-label={`Donations per day, last 30 days: ${peso(sum)} in total`} className="flex h-24 items-end gap-[3px]">
-        {days.map(d => (
-          <div
-            key={d.date}
-            title={label(d)}
-            className={cn('flex-1 rounded-t-sm', d.total ? 'bg-ember' : 'bg-ink/8')}
-            style={{height: d.total ? `${Math.max(6, (d.total / max) * 100)}%` : '3px'}}
-          />
-        ))}
-      </div>
-      <figcaption className="mt-1.5 flex justify-between text-[12px] text-ink-muted tabular-nums">
-        <span>{shortDay.format(new Date(`${days[0].date}T00:00:00`))}</span>
-        <span>{peso(sum)} in 30 days</span>
-        <span>Today</span>
-      </figcaption>
-    </figure>
-  );
-}
-
 export function DonationsBlock({data}: {data: NonNullable<ShelterDashboard['donations']>}) {
+  const perDaySum = data.perDay.reduce((s, d) => s + d.total, 0);
   return (
     <>
       <Panel title="Donations">
@@ -281,7 +306,18 @@ export function DonationsBlock({data}: {data: NonNullable<ShelterDashboard['dona
           {plural(data.thisMonth.count, 'gift')}, {peso(data.lastMonth.total)} in {monthName(-1)}.
           {data.pending ? ` ${plural(data.pending, 'payment')} still waiting on the donor.` : ''}
         </p>
-        <DayBars days={data.perDay} />
+        <Columns
+          thin
+          columns={data.perDay.map(d => ({key: d.date, value: d.total, title: `${shortDay.format(new Date(`${d.date}T00:00:00`))}: ${peso(d.total)}`}))}
+          summary={`Donations per day, last 30 days: ${peso(perDaySum)} in total`}
+          caption={
+            <>
+              <span>{shortDay.format(new Date(`${data.perDay[0].date}T00:00:00`))}</span>
+              <span>{peso(perDaySum)} in 30 days</span>
+              <span>Today</span>
+            </>
+          }
+        />
       </Panel>
 
       <Panel title="Open fundraisers" action={<TextLink href={`${DONATIONS}&mode=new`}>New fundraiser</TextLink>}>
