@@ -148,8 +148,8 @@ export const animalService = {
 
   async addMedicalRecord(id: string, data: MedicalRecordDto, actor: Actor) {
     const animal = await loadAnimal(id);
-    if (animal.status === 'adopted') {
-      throw new ApiError(409, ErrorCodes.INVALID_STATE, 'This animal has already been adopted');
+    if (animal.status === 'adopted' || animal.status === 'deceased') {
+      throw new ApiError(409, ErrorCodes.INVALID_STATE, 'This animal is no longer in the shelter');
     }
     await medicalRepository.create({
       animalId: new mongoose.Types.ObjectId(id),
@@ -218,6 +218,28 @@ export const animalService = {
     return this.detail(id);
   },
 
+  /** Final status: the animal passed away. Blocked while applications are open. */
+  async markDeceased(id: string, actor: Actor) {
+    const animal = await loadAnimal(id);
+    if (animal.status === 'adopted' || animal.status === 'deceased') {
+      throw new ApiError(409, ErrorCodes.INVALID_STATE, 'Only animals in the shelter can be marked deceased');
+    }
+    if ((await applicationRepository.countOpenForAnimal(id)) > 0) {
+      throw new ApiError(
+        409,
+        ErrorCodes.INVALID_STATE,
+        'This animal has open adoption applications. Resolve them first.'
+      );
+    }
+    await animalRepository.update(id, {status: 'deceased', clearedAt: null, clearedBy: null});
+    await auditService.record({
+      actorId: actor.id,
+      action: 'animal.deceased',
+      target: {id, label: labelOf(animal)},
+    });
+    return this.detail(id);
+  },
+
   // ---------- public site ----------
 
   async listPublic(filters: {type?: AnimalFilters['type']}) {
@@ -231,6 +253,7 @@ export const animalService = {
 
   async publicDetail(id: string) {
     const animal = await loadAnimal(id);
+    if (animal.status === 'deceased') throw new ApiError(404, ErrorCodes.NOT_FOUND, 'Animal not found');
     if (animal.status === 'adopted') {
       throw new ApiError(404, ErrorCodes.NOT_FOUND, 'This animal has already found a home');
     }

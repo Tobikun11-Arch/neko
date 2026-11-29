@@ -4,7 +4,7 @@ import type {ActivityEntry} from './superAdminApi';
 /** Shelter modules: Rescue/Intake, Veterinary, Adoption, Reports. Backend: /api/shelter */
 
 export type AnimalType = 'cat' | 'dog';
-export type AnimalStatus = 'in_recovery' | 'available' | 'adopted';
+export type AnimalStatus = 'in_recovery' | 'available' | 'adopted' | 'deceased';
 export type Sex = 'male' | 'female' | 'unknown';
 export type MedicalType = 'checkup' | 'vaccination' | 'deworming' | 'treatment' | 'surgery';
 
@@ -212,6 +212,9 @@ export async function clearAnimal(id: string) {
 }
 export async function unclearAnimal(id: string) {
   return (await httpClient.delete<AnimalDetail>(`/shelter/animals/${id}/clearance`)).data;
+}
+export async function markAnimalDeceased(id: string) {
+  return (await httpClient.post<AnimalDetail>(`/shelter/animals/${id}/deceased`)).data;
 }
 
 // ----- guardians -----

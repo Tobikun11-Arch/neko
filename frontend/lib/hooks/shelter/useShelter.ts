@@ -45,8 +45,10 @@ export function useAnimalAction() {
       vars:
         | {kind: 'medical'; id: string; data: Parameters<typeof api.addMedicalRecord>[1]}
         | {kind: 'clear' | 'unclear'; id: string}
+        | {kind: 'deceased'; id: string}
     ) => {
       if (vars.kind === 'medical') return api.addMedicalRecord(vars.id, vars.data);
+      if (vars.kind === 'deceased') return api.markAnimalDeceased(vars.id);
       return vars.kind === 'clear' ? api.clearAnimal(vars.id) : api.unclearAnimal(vars.id);
     },
     onSuccess: refresh

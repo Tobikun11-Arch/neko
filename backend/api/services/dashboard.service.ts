@@ -27,7 +27,7 @@ export const manilaDay = (d: Date) => new Date(d.getTime() + MANILA).toISOString
 /** What each department's team activity feed shows */
 export const DEPARTMENT_ACTIONS: Record<Department, readonly AuditAction[]> = {
   rescue: ['animal.created', 'animal.updated'],
-  veterinary: ['medical.recorded', 'animal.cleared', 'animal.uncleared'],
+  veterinary: ['medical.recorded', 'animal.cleared', 'animal.uncleared', 'animal.deceased'],
   adoption: [
     'guardian.verified',
     'guardian.rejected',

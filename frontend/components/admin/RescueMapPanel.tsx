@@ -25,6 +25,7 @@ const STATUS_COLOR: Record<AnimalStatus, string> = {
   in_recovery: "#f59e0b",
   available: "#3b7a4b",
   adopted: "#6b5e54",
+  deceased: "#1f1a17",
 };
 
 type Pin = ShelterAnimal & { rescueLat: number; rescueLng: number };

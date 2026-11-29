@@ -32,6 +32,7 @@ router.patch('/animals/:id', uploadLimiter, rescue, animalPhotoUpload, animalCon
 router.post('/animals/:id/medical', vet, animalController.addMedicalRecord);
 router.post('/animals/:id/clearance', vet, animalController.clear);
 router.delete('/animals/:id/clearance', vet, animalController.unclear);
+router.post('/animals/:id/deceased', requireDepartment('rescue', 'veterinary'), animalController.markDeceased);
 
 // Pet Guardian verification: Adoption department
 router.get('/guardians', adoption, shelterController.listGuardians);

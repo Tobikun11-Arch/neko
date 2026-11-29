@@ -66,7 +66,8 @@ export const reportService = {
       animals: {
         in_recovery: animals.in_recovery ?? 0,
         available: animals.available ?? 0,
-        adopted: animals.adopted ?? 0
+        adopted: animals.adopted ?? 0,
+        deceased: animals.deceased ?? 0
       },
       applications,
       guardians: {

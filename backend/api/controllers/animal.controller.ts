@@ -76,6 +76,10 @@ export const animalController = {
     res.json(await animalService.unclear(req.params.id, actor(req)));
   }),
 
+  markDeceased: wrap(async (req, res) => {
+    res.json(await animalService.markDeceased(req.params.id, actor(req)));
+  }),
+
   listPublic: wrap(async (req, res) => {
     res.json({animals: await animalService.listPublic({type: queryType(req.query.type)})});
   }),

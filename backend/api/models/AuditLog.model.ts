@@ -13,6 +13,7 @@ export const AUDIT_ACTIONS = [
   'animal.updated',
   'animal.cleared',
   'animal.uncleared',
+  'animal.deceased',
   'medical.recorded',
   'guardian.verified',
   'guardian.rejected',

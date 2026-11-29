@@ -12,7 +12,8 @@ import type {
 export const ANIMAL_STATUS_LABELS: Record<AnimalStatus, string> = {
   in_recovery: 'In recovery',
   available: 'Available',
-  adopted: 'Adopted'
+  adopted: 'Adopted',
+  deceased: 'Deceased'
 };
 
 export const SEX_LABELS: Record<Sex, string> = {male: 'Male', female: 'Female', unknown: 'Unknown'};

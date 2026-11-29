@@ -16,6 +16,7 @@ export type AuditAction =
   | 'animal.updated'
   | 'animal.cleared'
   | 'animal.uncleared'
+  | 'animal.deceased'
   | 'medical.recorded'
   | 'guardian.verified'
   | 'guardian.rejected'

@@ -47,6 +47,8 @@ export function describeActivity(entry: ActivityEntry): string {
       return `cleared ${target} for adoption`;
     case 'animal.uncleared':
       return `moved ${target} back to recovery`;
+    case 'animal.deceased':
+      return `marked ${target} as deceased`;
     case 'medical.recorded': {
       const kind = MEDICAL_LABELS[details.type as MedicalType]?.toLowerCase() ?? 'medical record';
       return `recorded a ${kind} for ${target}${details.title ? `: ${details.title}` : ''}`;

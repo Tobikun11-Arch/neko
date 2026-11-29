@@ -77,7 +77,22 @@ function ProfileForm({profile}: {profile: GuardianProfile}) {
           <Input id="lastName" name="lastName" className={fieldClass} defaultValue={profile.lastName} required />
         </Field>
         <Field id="phone" label="Mobile number">
-          <Input id="phone" name="phone" inputMode="tel" className={fieldClass} placeholder="09171234567" defaultValue={profile.phone} required />
+          <Input
+            id="phone"
+            name="phone"
+            inputMode="tel"
+            pattern="(\+63|0)9[0-9]{9}"
+            title="PH mobile number like 09171234567 or +639171234567"
+            className={fieldClass}
+            placeholder="09171234567"
+            defaultValue={profile.phone}
+            onChange={e => {
+              // digits plus one leading "+"; 13 chars for +639XXXXXXXXX, 11 for 09XXXXXXXXX
+              const v = e.currentTarget.value.replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+              e.currentTarget.value = v.slice(0, v.startsWith('+') ? 13 : 11);
+            }}
+            required
+          />
         </Field>
         <Field label="Type of home">
           <SimpleSelect

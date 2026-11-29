@@ -6,7 +6,7 @@ export type AnimalType = (typeof ANIMAL_TYPES)[number];
 /**
  * in_recovery → (Vet clears) → available → (adoption finalized) → adopted
  */
-export const ANIMAL_STATUSES = ['in_recovery', 'available', 'adopted'] as const;
+export const ANIMAL_STATUSES = ['in_recovery', 'available', 'adopted', 'deceased'] as const;
 export type AnimalStatus = (typeof ANIMAL_STATUSES)[number];
 
 export const SEXES = ['male', 'female', 'unknown'] as const;

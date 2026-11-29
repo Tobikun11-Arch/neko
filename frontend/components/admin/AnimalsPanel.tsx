@@ -8,6 +8,7 @@ import {Dropzone} from '@/components/neko/Dropzone';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
+import {confirmDialog} from '@/components/neko/ConfirmDialog';
 import {useAnimalAction, useSaveAnimal, useShelterAnimal, useShelterAnimals} from '@/lib/hooks/shelter/useShelter';
 import type {AnimalStatus, AnimalType, MedicalType, Sex, ShelterAnimal} from '@/lib/api/shelterApi';
 import {canUse} from '@/lib/auth/permissions';
@@ -77,7 +78,8 @@ function AnimalList() {
             {value: 'all', label: 'All'},
             {value: 'in_recovery', label: 'In recovery'},
             {value: 'available', label: 'Available'},
-            {value: 'adopted', label: 'Adopted'}
+            {value: 'adopted', label: 'Adopted'},
+            {value: 'deceased', label: 'Deceased'}
           ]}
         />
         <FilterChips
@@ -172,6 +174,7 @@ function AnimalDetailView({id}: {id: string}) {
   const {animal, medicalRecords, openApplications} = data;
   const photo = assetUrl(animal.photo);
   const vaccinated = medicalRecords.some(r => r.type === 'vaccination');
+  const inShelter = animal.status === 'in_recovery' || animal.status === 'available';
 
   const run = (kind: 'clear' | 'unclear') => {
     setActionError(null);
@@ -183,6 +186,23 @@ function AnimalDetailView({id}: {id: string}) {
             description: kind === 'clear' ? 'They now appear on the public site as Available.' : undefined
           }),
         onError: err => setActionError(getFriendlyErrorMessage(err, 'Could not update the animal.'))
+      }
+    );
+  };
+
+  const markDeceased = async () => {
+    const ok = await confirmDialog({
+      title: `Mark ${animal.name} as deceased?`,
+      description: `${animal.name} will be removed from the public site and can no longer be edited or adopted. This cannot be undone.`,
+      confirmLabel: 'Mark as deceased',
+      tone: 'danger'
+    });
+    if (!ok) return;
+    action.mutate(
+      {kind: 'deceased', id},
+      {
+        onSuccess: () => toast.success(`${animal.name} is marked as deceased`),
+        onError: err => toast.error(getFriendlyErrorMessage(err, 'Could not update the animal.'))
       }
     );
   };
@@ -200,18 +220,25 @@ function AnimalDetailView({id}: {id: string}) {
           </StatusDot>
         }
         actions={
-          canUse(me?.user, 'rescue') && animal.status !== 'adopted' ? (
-            <Link
-              href={`${BASE}&id=${id}&mode=edit`}
-              className="inline-flex h-10 items-center rounded-full border border-ink/20 bg-white px-5 text-[14px] font-semibold hover:border-ink/50"
-            >
-              Edit details
-            </Link>
+          inShelter && (canUse(me?.user, 'rescue') || canVet) ? (
+            <div className="flex flex-wrap gap-3">
+              {canUse(me?.user, 'rescue') ? (
+                <Link
+                  href={`${BASE}&id=${id}&mode=edit`}
+                  className="inline-flex h-10 items-center rounded-full border border-ink/20 bg-white px-5 text-[14px] font-semibold hover:border-ink/50"
+                >
+                  Edit details
+                </Link>
+              ) : null}
+              <NekoButton variant="ghost" onClick={markDeceased} disabled={action.isPending}>
+                Mark as deceased
+              </NekoButton>
+            </div>
           ) : null
         }
       />
 
-      {canVet && animal.status !== 'adopted' ? (
+      {canVet && inShelter ? (
         <Panel>
           <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
             {animal.status === 'in_recovery' ? (
@@ -285,7 +312,7 @@ function AnimalDetailView({id}: {id: string}) {
           </Panel>
         </div>
 
-        <MedicalPanel id={id} records={medicalRecords} canEdit={canVet && animal.status !== 'adopted'} />
+        <MedicalPanel id={id} records={medicalRecords} canEdit={canVet && inShelter} />
       </div>
     </div>
   );
