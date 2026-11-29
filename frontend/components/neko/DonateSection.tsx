@@ -1,6 +1,7 @@
 'use client';
 
-import {useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {ChevronLeft, ChevronRight} from 'lucide-react';
 import {Polaroid} from '@/components/neko/Polaroid';
 import {Input} from '@/components/ui/input';
 import {Checkbox} from '@/components/ui/checkbox';
@@ -13,6 +14,8 @@ import {cn} from '@/lib/utils';
 
 const PRESETS = [100, 250, 500, 1000];
 const MIN_AMOUNT = 20;
+/** How long each fundraiser stays on the homepage before it swipes to the next */
+const AUTO_SWIPE_MS = 7000;
 
 const inputClass =
   'h-11 rounded-lg border-ink/20 bg-white px-3 text-[16px] text-ink placeholder:text-ink-soft/60 focus-visible:border-ember focus-visible:ring-2 focus-visible:ring-ember/20';
@@ -82,9 +85,34 @@ export function useSelectedCampaign(campaigns: Campaign[] | undefined) {
 /** Homepage fundraisers: live totals from the backend, paid through Xendit's checkout */
 export function DonateSection() {
   const {data, isLoading, error} = usePublicCampaigns();
-  const campaigns = data?.campaigns ?? [];
+  const campaigns = useMemo(() => data?.campaigns ?? [], [data]);
   const {campaign, select} = useSelectedCampaign(campaigns);
-  const openCount = campaigns.filter(c => c.open).length;
+  const sectionRef = useRef<HTMLElement>(null);
+  const index = campaign ? campaigns.indexOf(campaign) : 0;
+  const count = campaigns.length;
+  const go = (step: number) => select(campaigns[(index + step + count) % count].id);
+
+  // Links back to /#donate (e.g. after paying) land before this section has loaded, so jump to it once it has.
+  // shortcut: re-checks once after 600ms for sections above that finish loading late; use a layout-settled signal if it still misses.
+  useEffect(() => {
+    if (isLoading || window.location.hash !== '#donate') return;
+    const jump = () => document.getElementById('donate')?.scrollIntoView({block: 'start'});
+    const frame = requestAnimationFrame(jump);
+    const retry = setTimeout(jump, 600);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(retry);
+    };
+  }, [isLoading]);
+
+  // Auto-swipe; restarts after every change. Holds still while the visitor is pointing at or typing in it.
+  useEffect(() => {
+    if (count < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = setInterval(() => {
+      if (!sectionRef.current?.matches(':hover, :focus-within')) select(campaigns[(index + 1) % count].id);
+    }, AUTO_SWIPE_MS);
+    return () => clearInterval(timer);
+  }, [campaigns, count, index, select]);
 
   if (isLoading) {
     return (
@@ -117,20 +145,25 @@ export function DonateSection() {
   const photo = assetUrl(campaign.image);
 
   return (
-    <section id="donate" className="scroll-mt-16 bg-cream py-20 lg:py-28">
-      {campaigns.length > 1 ? (
-        <div className="mx-auto mb-12 max-w-6xl px-5 sm:px-8">
-          <p className="mb-4 text-[15px] text-ink-soft">
-            {openCount === 0
-              ? 'These fundraisers just finished. Thank you to everyone who gave.'
-              : `${openCount === 1 ? '1 fundraiser is open' : `${openCount} fundraisers are open`}. Pick the one you want to help.`}
-          </p>
-          <FundraiserChooser campaigns={campaigns} selectedId={campaign.id} onSelect={select} />
-        </div>
+    <section
+      ref={sectionRef}
+      id="donate"
+      aria-roledescription={count > 1 ? 'carousel' : undefined}
+      aria-label="Fundraisers"
+      className="relative scroll-mt-16 overflow-hidden bg-cream py-20 lg:py-28"
+    >
+      {count > 1 ? (
+        <>
+          <SwipeArrow dir="prev" onClick={() => go(-1)} className="absolute top-1/2 left-6 hidden -translate-y-1/2 xl:grid" />
+          <SwipeArrow dir="next" onClick={() => go(1)} className="absolute top-1/2 right-6 hidden -translate-y-1/2 xl:grid" />
+        </>
       ) : null}
       <div
+        key={campaign.id}
+        aria-roledescription={count > 1 ? 'slide' : undefined}
+        aria-label={count > 1 ? `${index + 1} of ${count}` : undefined}
         className={cn(
-          'mx-auto grid max-w-6xl items-center gap-14 px-5 sm:px-8 lg:gap-20',
+          'neko-slide-in mx-auto grid max-w-6xl items-center gap-14 px-5 sm:px-8 lg:gap-20',
           photo && 'lg:grid-cols-[1.2fr_1fr]'
         )}
       >
@@ -186,7 +219,49 @@ export function DonateSection() {
           )}
         </div>
       </div>
+      {count > 1 ? (
+        <div className="mt-14 flex items-center justify-center gap-4">
+          <SwipeArrow dir="prev" onClick={() => go(-1)} className="xl:hidden" />
+          <div className="flex items-center gap-2.5">
+            {campaigns.map((c, i) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => select(c.id)}
+                aria-label={`Show fundraiser ${i + 1}: ${c.title}`}
+                aria-current={i === index}
+                className="grid size-6 place-items-center"
+              >
+                <span
+                  className={cn(
+                    'block h-2.5 rounded-full transition-all duration-300',
+                    i === index ? 'w-6 bg-ember' : 'w-2.5 bg-ink/20 hover:bg-ink/40'
+                  )}
+                />
+              </button>
+            ))}
+          </div>
+          <SwipeArrow dir="next" onClick={() => go(1)} className="xl:hidden" />
+        </div>
+      ) : null}
     </section>
+  );
+}
+
+function SwipeArrow({dir, onClick, className}: {dir: 'prev' | 'next'; onClick: () => void; className?: string}) {
+  const Icon = dir === 'prev' ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={dir === 'prev' ? 'Previous fundraiser' : 'Next fundraiser'}
+      className={cn(
+        'z-10 grid size-11 place-items-center rounded-full border border-ink/15 bg-white text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white',
+        className
+      )}
+    >
+      <Icon className="size-5" aria-hidden />
+    </button>
   );
 }
 

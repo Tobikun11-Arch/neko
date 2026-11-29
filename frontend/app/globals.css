@@ -39,6 +39,10 @@
   animation: neko-sprite var(--dur) steps(var(--frames), jump-none) infinite;
 }
 
+/* Homepage fundraiser carousel: each slide swipes in from the right */
+@keyframes neko-slide-in { from { opacity: 0; transform: translateX(48px); } }
+.neko-slide-in { animation: neko-slide-in 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+
 @keyframes neko-sheen {
   from { transform: translateX(-110%); }
   to { transform: translateX(110%); }
@@ -73,7 +77,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .neko-paws > svg, .neko-busy::after, .neko-progress-active, .neko-skeleton, .neko-sprite { animation: none; }
+  .neko-paws > svg, .neko-busy::after, .neko-progress-active, .neko-skeleton, .neko-sprite, .neko-slide-in { animation: none; }
   .neko-paws > svg { opacity: 0.85; }
 }
 
