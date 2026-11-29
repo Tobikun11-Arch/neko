@@ -1,7 +1,7 @@
 import {cn} from '@/lib/utils';
 
 // Frame-by-frame sprite sheets in /public/animations (one row of square frames each).
-const SHEETS = {
+export const SHEETS = {
   dream: {src: '/animations/loading1.webp', frames: 14, fps: 8},
   stretch: {src: '/animations/loading2.webp', frames: 18, fps: 8},
   play: {src: '/animations/loading3.webp', frames: 11, fps: 10}
