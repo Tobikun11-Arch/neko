@@ -351,7 +351,7 @@ function AccountRow({
         <div className="flex flex-wrap gap-2 md:justify-end">
           {editing ? (
             <>
-              <NekoButton size="sm" onClick={save} disabled={updateStaff.isPending}>
+              <NekoButton size="sm" onClick={save} loading={updateStaff.isPending}>
                 Save
               </NekoButton>
               <NekoButton

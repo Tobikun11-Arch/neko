@@ -170,10 +170,10 @@ function GuardianDetail({id}: {id: string}) {
                 </Field>
                 {formError ? <Notice tone="error">{formError}</Notice> : null}
                 <div className="flex flex-wrap gap-3">
-                  <NekoButton onClick={() => submit('approve')} disabled={decide.isPending}>
+                  <NekoButton onClick={() => submit('approve')} loading={decide.isPending && decide.variables?.decision === 'approve'} disabled={decide.isPending}>
                     Verify guardian
                   </NekoButton>
-                  <NekoButton variant="danger" onClick={() => submit('reject')} disabled={decide.isPending}>
+                  <NekoButton variant="danger" onClick={() => submit('reject')} loading={decide.isPending && decide.variables?.decision === 'reject'} disabled={decide.isPending}>
                     Ask for new documents
                   </NekoButton>
                 </div>

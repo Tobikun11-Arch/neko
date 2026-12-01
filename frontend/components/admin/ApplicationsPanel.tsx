@@ -289,6 +289,11 @@ function ApplicationActions({
     action.mutate({kind: 'complete', id}, {onSuccess: () => toast.success(`${animalName} is officially adopted`), onError: fail});
   };
 
+  // spinner on the button that was clicked; the others stay disabled meanwhile
+  const busy = action.isPending ? action.variables : undefined;
+  const stepping = (s: string) => busy?.kind === 'step' && busy.data.status === s;
+  const deciding = (d: 'approve' | 'reject') => busy?.kind === 'decide' && busy.decision === d;
+
   const reviewStep = canReview && ['submitted', 'under_review', 'interview_scheduled'].includes(status);
   const decisionStep = canDecide && status === 'recommended';
   const handover = canReview && status === 'approved';
@@ -308,7 +313,7 @@ function ApplicationActions({
             <p className="text-[15px]">
               Approved. When the guardian visits, signs the agreement and takes {animalName} home, mark it complete.
             </p>
-            <NekoButton onClick={complete} disabled={action.isPending}>
+            <NekoButton onClick={complete} loading={busy?.kind === 'complete'} disabled={action.isPending}>
               Mark adopted
             </NekoButton>
           </>
@@ -333,31 +338,31 @@ function ApplicationActions({
             {error ? <Notice tone="error">{error}</Notice> : null}
             <div className="flex flex-wrap gap-3">
               {reviewStep && status === 'submitted' ? (
-                <NekoButton onClick={() => step('under_review')} disabled={action.isPending}>
+                <NekoButton onClick={() => step('under_review')} loading={stepping('under_review')} disabled={action.isPending}>
                   Start review
                 </NekoButton>
               ) : null}
               {reviewStep && status !== 'submitted' ? (
                 <>
-                  <NekoButton variant="secondary" onClick={() => step('interview_scheduled')} disabled={action.isPending}>
+                  <NekoButton variant="secondary" onClick={() => step('interview_scheduled')} loading={stepping('interview_scheduled')} disabled={action.isPending}>
                     {status === 'interview_scheduled' ? 'Reschedule visit' : 'Schedule interview / visit'}
                   </NekoButton>
-                  <NekoButton onClick={() => step('recommended')} disabled={action.isPending}>
+                  <NekoButton onClick={() => step('recommended')} loading={stepping('recommended')} disabled={action.isPending}>
                     Recommend for approval
                   </NekoButton>
                 </>
               ) : null}
               {reviewStep ? (
-                <NekoButton variant="danger" onClick={() => step('rejected')} disabled={action.isPending}>
+                <NekoButton variant="danger" onClick={() => step('rejected')} loading={stepping('rejected')} disabled={action.isPending}>
                   Reject
                 </NekoButton>
               ) : null}
               {decisionStep ? (
                 <>
-                  <NekoButton onClick={() => decide('approve')} disabled={action.isPending}>
+                  <NekoButton onClick={() => decide('approve')} loading={deciding('approve')} disabled={action.isPending}>
                     Approve adoption
                   </NekoButton>
-                  <NekoButton variant="danger" onClick={() => decide('reject')} disabled={action.isPending}>
+                  <NekoButton variant="danger" onClick={() => decide('reject')} loading={deciding('reject')} disabled={action.isPending}>
                     Reject
                   </NekoButton>
                 </>

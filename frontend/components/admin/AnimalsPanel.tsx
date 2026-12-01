@@ -190,6 +190,8 @@ function AnimalDetailView({id}: {id: string}) {
     );
   };
 
+  const busyKind = action.isPending ? action.variables?.kind : undefined;
+
   const markDeceased = async () => {
     const ok = await confirmDialog({
       title: `Mark ${animal.name} as deceased?`,
@@ -230,7 +232,7 @@ function AnimalDetailView({id}: {id: string}) {
                   Edit details
                 </Link>
               ) : null}
-              <NekoButton variant="ghost" onClick={markDeceased} disabled={action.isPending}>
+              <NekoButton variant="ghost" onClick={markDeceased} loading={busyKind === 'deceased'} disabled={action.isPending}>
                 Mark as deceased
               </NekoButton>
             </div>
@@ -248,7 +250,7 @@ function AnimalDetailView({id}: {id: string}) {
                     ? `${animal.name} has a vaccination on record and can be cleared for adoption.`
                     : `Record at least one vaccination before clearing ${animal.name} for adoption.`}
                 </p>
-                <NekoButton onClick={() => run('clear')} disabled={!vaccinated || action.isPending}>
+                <NekoButton onClick={() => run('clear')} loading={busyKind === 'clear'} disabled={!vaccinated || action.isPending}>
                   Clear for adoption
                 </NekoButton>
               </>
@@ -258,7 +260,7 @@ function AnimalDetailView({id}: {id: string}) {
                   {animal.name} is listed on the public site.
                   {openApplications ? ` ${openApplications} open application(s).` : ''}
                 </p>
-                <NekoButton variant="secondary" onClick={() => run('unclear')} disabled={action.isPending}>
+                <NekoButton variant="secondary" onClick={() => run('unclear')} loading={busyKind === 'unclear'} disabled={action.isPending}>
                   Move back to recovery
                 </NekoButton>
               </>

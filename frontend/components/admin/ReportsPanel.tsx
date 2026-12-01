@@ -26,9 +26,11 @@ export function ReportsPanel() {
   const [to, setTo] = useState(toDateInput(new Date()));
   const {data, isLoading, error} = useShelterSummary({from, to});
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState<ReportKind | null>(null);
 
   const download = async (kind: ReportKind, file: string) => {
     setDownloadError(null);
+    setDownloading(kind);
     try {
       const blob = await downloadReport(kind, {from, to});
       const url = URL.createObjectURL(blob);
@@ -40,6 +42,8 @@ export function ReportsPanel() {
       toast.success(`Downloaded ${file}`);
     } catch (err) {
       setDownloadError(getFriendlyErrorMessage(err, 'Could not download the report.'));
+    } finally {
+      setDownloading(null);
     }
   };
 
@@ -117,7 +121,7 @@ export function ReportsPanel() {
                 <p className="text-[15px] font-semibold">{d.label}</p>
                 <p className="text-[13px] text-ink-soft">{d.hint}</p>
               </div>
-              <NekoButton size="sm" variant="secondary" onClick={() => download(d.kind, d.file)}>
+              <NekoButton size="sm" variant="secondary" onClick={() => download(d.kind, d.file)} loading={downloading === d.kind} disabled={downloading !== null}>
                 Download
               </NekoButton>
             </li>

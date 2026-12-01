@@ -14,6 +14,7 @@ import {NekoLogo, NekoMark} from '@/components/neko/Logo';
 import {useSidebarCollapsed} from '@/lib/hooks/useSidebarCollapsed';
 import {Avatar} from '@/components/neko/Avatar';
 import {NotificationBell, useNotificationHighlight} from '@/components/neko/NotificationBell';
+import {NavPending} from '@/components/neko/NavPending';
 import {cn} from '@/lib/utils';
 
 type Tab = {
@@ -111,6 +112,7 @@ export default function AdminDashboardLayout({
 
   return (
     <div className="neko-dash flex min-h-screen bg-paper text-ink">
+      <NavPending />
       {/* Desktop sidebar */}
       <aside
         className={cn(
@@ -219,9 +221,9 @@ export default function AdminDashboardLayout({
               type="button"
               onClick={handleLogout}
               disabled={logoutMutation.isPending}
-              className="text-[14px] text-ink-soft"
+              className="text-[14px] text-ink-soft disabled:opacity-50"
             >
-              Log out
+              {logoutMutation.isPending ? 'Logging out…' : 'Log out'}
             </button>
           </div>
         </header>

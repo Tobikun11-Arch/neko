@@ -76,6 +76,21 @@
   animation: neko-skeleton 1.4s ease-in-out infinite;
 }
 
+/* NavPending: a link was clicked and the next tab is loading */
+@keyframes neko-nav-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.neko-nav-bar { overflow: hidden; background: color-mix(in srgb, var(--color-ember) 20%, transparent); }
+.neko-nav-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-ember);
+  animation: neko-nav-bar 1s ease-in-out infinite;
+}
+a[data-pending] { cursor: progress; opacity: 0.6; transition: opacity 150ms; }
+
 /* row a notification pointed at */
 @keyframes neko-highlight {
   0%, 40% { background-color: color-mix(in srgb, var(--color-ember) 12%, transparent); outline-color: var(--color-ember); }
@@ -89,7 +104,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .neko-paws > svg, .neko-busy::after, .neko-progress-active, .neko-skeleton, .neko-sprite, .neko-slide-in { animation: none; }
+  .neko-paws > svg, .neko-busy::after, .neko-progress-active, .neko-skeleton, .neko-sprite, .neko-slide-in, .neko-nav-bar::after { animation: none; }
   .neko-paws > svg { opacity: 0.85; }
 }
 

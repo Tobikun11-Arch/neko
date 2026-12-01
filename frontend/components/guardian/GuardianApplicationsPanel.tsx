@@ -85,7 +85,7 @@ export function GuardianApplicationsPanel() {
                   </div>
                   {WITHDRAWABLE.includes(a.status) ? (
                     <div>
-                      <NekoButton size="sm" variant="ghost" onClick={() => doWithdraw(a.id, name)} disabled={withdraw.isPending}>
+                      <NekoButton size="sm" variant="ghost" onClick={() => doWithdraw(a.id, name)} loading={withdraw.isPending && withdraw.variables === a.id} disabled={withdraw.isPending}>
                         Withdraw
                       </NekoButton>
                     </div>

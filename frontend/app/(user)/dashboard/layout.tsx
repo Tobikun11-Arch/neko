@@ -9,6 +9,7 @@ import {NekoLogo, NekoMark} from '@/components/neko/Logo';
 import {useSidebarCollapsed} from '@/lib/hooks/useSidebarCollapsed';
 import {Avatar} from '@/components/neko/Avatar';
 import {NotificationBell, useNotificationHighlight} from '@/components/neko/NotificationBell';
+import {NavPending} from '@/components/neko/NavPending';
 import {cn} from '@/lib/utils';
 
 const TABS = [
@@ -51,6 +52,7 @@ export default function DashboardLayout({children, profile, animals, application
 
   return (
     <div className="neko-dash flex min-h-screen bg-paper text-ink">
+      <NavPending />
       <aside
         className={cn(
           'sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-ink/10 bg-white transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex',
@@ -139,8 +141,8 @@ export default function DashboardLayout({children, profile, animals, application
           </Link>
           <div className="flex items-center gap-3">
             <NotificationBell hrefFor={hrefFor} />
-            <button type="button" onClick={handleLogout} disabled={logoutMutation.isPending} className="text-[14px] text-ink-soft">
-              Log out
+            <button type="button" onClick={handleLogout} disabled={logoutMutation.isPending} className="text-[14px] text-ink-soft disabled:opacity-50">
+              {logoutMutation.isPending ? 'Logging out…' : 'Log out'}
             </button>
           </div>
         </header>
