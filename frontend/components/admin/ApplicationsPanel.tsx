@@ -47,8 +47,15 @@ export function ApplicationsPanel() {
 
 function ApplicationList() {
   const {data: me} = useMeQuery();
-  const [bucket, setBucket] = useState<Bucket>(isAdminLevel(me?.user) ? 'awaiting_decision' : 'new');
+  const highlight = useSearchParams().get('highlight');
+  const [picked, setBucket] = useState<Bucket | null>(null);
   const {data: all, isLoading, error} = useApplications();
+  // opened from a notification: start on the stage that application is in
+  const target = all?.find(a => a.id === highlight);
+  const bucket: Bucket =
+    picked ??
+    (target ? (Object.keys(BUCKETS) as Bucket[]).find(b => BUCKETS[b].statuses.includes(target.status)) : undefined) ??
+    (isAdminLevel(me?.user) ? 'awaiting_decision' : 'new');
   const shown = all?.filter(a => BUCKETS[bucket].statuses.includes(a.status)) ?? [];
 
   return (
@@ -81,7 +88,7 @@ function ApplicationList() {
             {shown.map(a => {
               const photo = assetUrl(a.animal?.photo);
               return (
-                <li key={a.id}>
+                <li key={a.id} data-highlight={a.id}>
                   <Link
                     href={`${BASE}&id=${a.id}`}
                     className="grid grid-cols-[3rem_1fr] items-center gap-4 px-5 py-3.5 hover:bg-cream/50 sm:grid-cols-[3rem_1.3fr_1fr_auto]"

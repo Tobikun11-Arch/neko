@@ -13,6 +13,7 @@ import {canUse} from '@/lib/auth/permissions';
 import {NekoLogo, NekoMark} from '@/components/neko/Logo';
 import {useSidebarCollapsed} from '@/lib/hooks/useSidebarCollapsed';
 import {Avatar} from '@/components/neko/Avatar';
+import {NotificationBell, useNotificationHighlight} from '@/components/neko/NotificationBell';
 import {cn} from '@/lib/utils';
 
 type Tab = {
@@ -77,6 +78,7 @@ export default function AdminDashboardLayout({
   const {data: me} = useMeQuery();
   const user = me?.user;
   const {collapsed, toggle} = useSidebarCollapsed();
+  useNotificationHighlight();
 
   const visibleTabs = TABS.filter(item => !item.visible || (user && item.visible(user)));
   const allowed = new Set(visibleTabs.map(t => t.tab));
@@ -211,17 +213,22 @@ export default function AdminDashboardLayout({
         {/* Mobile top bar */}
         <header className="flex items-center justify-between border-b border-ink/10 bg-white px-5 py-3 md:hidden">
           <NekoLogo />
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={logoutMutation.isPending}
-            className="text-[14px] text-ink-soft"
-          >
-            Log out
-          </button>
+          <div className="flex items-center gap-3">
+            <NotificationBell hrefFor={hrefFor} />
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={logoutMutation.isPending}
+              className="text-[14px] text-ink-soft"
+            >
+              Log out
+            </button>
+          </div>
         </header>
 
-        <main className="flex-1 px-5 pt-8 pb-28 md:px-10 md:pt-10 md:pb-12">
+        <main className="relative flex-1 px-5 pt-8 pb-28 md:px-10 md:pt-10 md:pb-12">
+          {/* desktop: top-right of the content; mobile has it in the top bar */}
+          <NotificationBell hrefFor={hrefFor} className="absolute top-9 right-10 hidden md:flex" />
           <div className="max-w-[1280px]">{content}</div>
         </main>
       </div>

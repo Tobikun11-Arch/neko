@@ -6,6 +6,7 @@ import {ErrorCodes} from '../constants/errorCodes';
 import {CreateAnimalDto, MedicalRecordDto, UpdateAnimalDto} from '../dtos/animal.dto';
 import {AnimalDocument} from '../models/Animal.model';
 import {auditService} from './audit.service';
+import {notificationService} from './notification.service';
 import {storageService} from './storage.service';
 
 type PhotoFile = {buffer: Buffer; mimetype: string; originalname: string};
@@ -125,6 +126,13 @@ export const animalService = {
       target: {id: animal.id as string, label: labelOf(animal)},
       details: {barangay: animal.rescueBarangay}
     });
+    await notificationService.toShelter(['veterinary'], {
+      title: `New rescue intake: ${labelOf(animal)}`,
+      body: 'Needs a check-up',
+      tab: 'animals',
+      targetId: animal.id as string,
+      actorId: actor.id
+    });
     return toShelterAnimal(animal);
   },
 
@@ -192,6 +200,12 @@ export const animalService = {
       actorId: actor.id,
       action: 'animal.cleared',
       target: {id, label: labelOf(animal)}
+    });
+    await notificationService.toShelter(['rescue'], {
+      title: `${labelOf(animal)} was cleared for adoption`,
+      tab: 'animals',
+      targetId: id,
+      actorId: actor.id
     });
     return this.detail(id);
   },

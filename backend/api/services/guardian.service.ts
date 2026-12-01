@@ -8,6 +8,7 @@ import {StoredFile, UserDocument, VerificationStatus} from '../models/User.model
 import {storageService} from './storage.service';
 import {auditService} from './audit.service';
 import {notifyService} from './notify.service';
+import {notificationService} from './notification.service';
 
 type Actor = {id: string; name: string};
 export type DocumentKind = 'id' | 'income';
@@ -106,6 +107,11 @@ export const guardianService = {
       verificationSubmittedAt: new Date(),
       verificationNote: ''
     });
+    await notificationService.toShelter(['adoption'], {
+      title: `${user.firstName} ${user.lastName} sent documents for verification`,
+      tab: 'guardians',
+      targetId: userId
+    });
     return toGuardianProfile(updated!);
   },
 
@@ -168,6 +174,14 @@ export const guardianService = {
         ? ['Our team checked your documents. You can now apply to adopt any animal marked Available on the Neko site.']
         : [`Reason: ${note}`, 'Log in to your Neko account to upload new documents.']
     );
+
+    await notificationService.toGuardian(id, {
+      title: approved ? "You're verified! You can now apply to adopt" : 'Your verification needs another look',
+      body: approved ? '' : note,
+      tab: 'profile',
+      targetId: 'verification',
+      actorId: actor.id
+    });
 
     return toGuardianProfile(updated!);
   },

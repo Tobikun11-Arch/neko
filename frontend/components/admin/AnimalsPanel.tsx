@@ -114,7 +114,7 @@ function AnimalList() {
         ) : (
           <ul className="divide-y divide-ink/10">
             {animals.map(a => (
-              <li key={a.id}>
+              <li key={a.id} data-highlight={a.id}>
                 <Link
                   href={`${BASE}&id=${a.id}`}
                   className="grid grid-cols-[3.5rem_1fr] items-center gap-4 px-5 py-3 hover:bg-cream/50 sm:grid-cols-[3.5rem_1.2fr_1fr_auto]"

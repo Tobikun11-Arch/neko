@@ -159,7 +159,7 @@ function VerificationPanel({profile}: {profile: GuardianProfile}) {
 
 
   return (
-    <div id="verification" className="scroll-mt-6">
+    <div id="verification" data-highlight="verification" className="scroll-mt-6">
       <Panel title="Verification">
         <div className="space-y-4 px-5 py-5">
           <StatusDot tone={verificationTone(status)}>

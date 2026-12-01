@@ -59,7 +59,7 @@ function GuardianList() {
         ) : (
           <ul className="divide-y divide-ink/10">
             {data.map(g => (
-              <li key={g.id}>
+              <li key={g.id} data-highlight={g.id}>
                 <Link
                   href={`${BASE}&id=${g.id}`}
                   className="grid gap-2 px-5 py-3.5 hover:bg-cream/50 sm:grid-cols-[1.3fr_1fr_auto] sm:items-center"

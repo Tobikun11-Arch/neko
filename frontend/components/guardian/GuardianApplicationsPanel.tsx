@@ -56,7 +56,8 @@ export function GuardianApplicationsPanel() {
             const photo = assetUrl(a.animal?.photo);
             const name = a.animal?.name ?? 'the animal';
             return (
-              <Panel key={a.id}>
+              <div key={a.id} data-highlight={a.id} className="rounded-xl">
+              <Panel>
                 <div className="grid gap-4 px-5 py-5 sm:grid-cols-[5rem_1fr_auto]">
                   {photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -91,6 +92,7 @@ export function GuardianApplicationsPanel() {
                   ) : null}
                 </div>
               </Panel>
+              </div>
             );
           })}
         </div>

@@ -98,7 +98,7 @@ function CampaignList() {
         ) : (
           <ul className="divide-y divide-ink/10">
             {data.map(c => (
-              <li key={c.id}>
+              <li key={c.id} data-highlight={c.id}>
                 <Link href={`${BASE}&id=${c.id}`} className="flex gap-4 px-5 py-4 transition-colors hover:bg-cream/50">
                   <Thumb campaign={c} />
                   <div className="min-w-0 flex-1">

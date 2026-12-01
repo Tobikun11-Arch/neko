@@ -10,6 +10,9 @@ jest.mock('../api/repositories/donation.repository', () => ({
   donationRepository: {findById: jest.fn(), settle: jest.fn(), paidDonorsOf: jest.fn()}
 }));
 jest.mock('../api/services/email.service', () => ({emailService: {sendEmail: jest.fn()}}));
+jest.mock('../api/services/notification.service', () => ({
+  notificationService: {toShelter: jest.fn(), toGuardian: jest.fn()}
+}));
 const mail = jest.mocked(emailService);
 
 const campaigns = jest.mocked(campaignRepository);

@@ -12,6 +12,7 @@ import {
 } from '../models/AdoptionApplication.model';
 import {auditService} from './audit.service';
 import {notifyService} from './notify.service';
+import {notificationService} from './notification.service';
 import {toGuardianProfile} from './guardian.service';
 import {toShelterAnimal} from './animal.service';
 
@@ -22,6 +23,14 @@ const STAFF_TRANSITIONS: Partial<Record<ApplicationStatus, ApplicationStatus[]>>
   submitted: ['under_review', 'rejected'],
   under_review: ['interview_scheduled', 'recommended', 'rejected'],
   interview_scheduled: ['interview_scheduled', 'recommended', 'rejected']
+};
+
+/** Guardian-facing words for each staff step (the bell) */
+const STEP_LABELS: Partial<Record<ApplicationStatus, string>> = {
+  under_review: 'under review',
+  interview_scheduled: 'interview scheduled',
+  recommended: 'recommended for approval',
+  rejected: 'not approved'
 };
 
 const WITHDRAWABLE: ApplicationStatus[] = ['submitted', 'under_review', 'interview_scheduled', 'recommended'];
@@ -127,6 +136,12 @@ export const applicationService = {
       status: 'submitted',
       history: [entry('submitted', '', `${guardian.firstName} ${guardian.lastName}`)]
     });
+    await notificationService.toShelter(['adoption'], {
+      title: `New adoption application for ${animal.name}`,
+      body: `From ${guardian.firstName} ${guardian.lastName}`,
+      tab: 'applications',
+      targetId: app.id as string
+    });
     return toApplication(app);
   },
 
@@ -143,6 +158,12 @@ export const applicationService = {
       throw new ApiError(409, ErrorCodes.INVALID_STATE, 'This application can no longer be withdrawn');
     }
     const updated = await applicationRepository.setStatus(id, 'withdrawn', entry('withdrawn', 'Withdrawn by the guardian', 'Pet Guardian'));
+    const animal = await animalRepository.findById(String(app.animalId));
+    await notificationService.toShelter(['adoption'], {
+      title: `An application for ${animal?.name ?? 'an animal'} was withdrawn`,
+      tab: 'applications',
+      targetId: id
+    });
     return toApplication(updated!);
   },
 
@@ -191,6 +212,23 @@ export const applicationService = {
       details: {status: data.status, ...(data.note ? {note: data.note} : {})}
     });
 
+    await notificationService.toGuardian(String(app.guardianId), {
+      title: `Your application for ${animal?.name ?? 'an animal'}: ${STEP_LABELS[data.status] ?? data.status}`,
+      body: data.note,
+      tab: 'applications',
+      targetId: id,
+      actorId: actor.id
+    });
+    if (data.status === 'recommended') {
+      await notificationService.toShelter(['admin'], {
+        title: `Application for ${animal?.name ?? 'an animal'} needs your final decision`,
+        body: `Recommended by ${actor.name}`,
+        tab: 'applications',
+        targetId: id,
+        actorId: actor.id
+      });
+    }
+
     if (guardian && (data.status === 'interview_scheduled' || data.status === 'rejected')) {
       notifyService.guardian(
         guardian,
@@ -234,6 +272,20 @@ export const applicationService = {
       action: decision === 'approve' ? 'application.approved' : 'application.rejected',
       target: {id, label: `${guardian?.firstName ?? ''} ${guardian?.lastName ?? ''} for ${animal?.name ?? 'an animal'}`.trim()},
       details: note ? {note} : null
+    });
+
+    await notificationService.toGuardian(String(app.guardianId), {
+      title: decision === 'approve' ? `Approved! You can adopt ${animal?.name}` : `Your application for ${animal?.name} was not approved`,
+      body: note,
+      tab: 'applications',
+      targetId: id,
+      actorId: actor.id
+    });
+    await notificationService.toShelter(['adoption'], {
+      title: `${animal?.name ?? 'An animal'}: application ${decision === 'approve' ? 'approved' : 'rejected'} by ${actor.name}`,
+      tab: 'applications',
+      targetId: id,
+      actorId: actor.id
     });
 
     if (guardian) {
@@ -283,6 +335,12 @@ export const applicationService = {
       actorId: actor.id,
       action: 'application.completed',
       target: {id, label: `${animal.name} adopted by ${guardian?.firstName ?? ''} ${guardian?.lastName ?? ''}`.trim()}
+    });
+    await notificationService.toGuardian(String(app.guardianId), {
+      title: `Welcome home, ${animal.name}! The adoption is complete`,
+      tab: 'applications',
+      targetId: id,
+      actorId: actor.id
     });
 
     return this.detail(id);

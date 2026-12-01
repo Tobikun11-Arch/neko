@@ -106,7 +106,7 @@ export function GuardianDonationsPanel() {
         ) : (
           <ul className="divide-y divide-ink/10">
             {mine.data.donations.map(d => (
-              <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+              <li key={d.id} data-highlight={d.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                 <div>
                   <p className="text-[15px] font-medium">{d.campaignTitle}</p>
                   <p className="text-[13px] text-ink-soft">

@@ -8,6 +8,7 @@ import {useMeQuery} from '@/lib/hooks/auth/useMeQuery';
 import {NekoLogo, NekoMark} from '@/components/neko/Logo';
 import {useSidebarCollapsed} from '@/lib/hooks/useSidebarCollapsed';
 import {Avatar} from '@/components/neko/Avatar';
+import {NotificationBell, useNotificationHighlight} from '@/components/neko/NotificationBell';
 import {cn} from '@/lib/utils';
 
 const TABS = [
@@ -37,6 +38,7 @@ export default function DashboardLayout({children, profile, animals, application
   const logoutMutation = useLogout();
   const {data: me} = useMeQuery();
   const {collapsed, toggle} = useSidebarCollapsed();
+  useNotificationHighlight();
 
   const slotByTab: Record<string, React.ReactNode | undefined> = {profile, animals, applications, account, donations};
   const content = tab && slotByTab[tab] ? slotByTab[tab] : children;
@@ -135,11 +137,16 @@ export default function DashboardLayout({children, profile, animals, application
           <Link href="/dashboard" aria-label="Dashboard home">
             <NekoLogo />
           </Link>
-          <button type="button" onClick={handleLogout} disabled={logoutMutation.isPending} className="text-[14px] text-ink-soft">
-            Log out
-          </button>
+          <div className="flex items-center gap-3">
+            <NotificationBell hrefFor={hrefFor} />
+            <button type="button" onClick={handleLogout} disabled={logoutMutation.isPending} className="text-[14px] text-ink-soft">
+              Log out
+            </button>
+          </div>
         </header>
-        <main className="flex-1 px-5 pt-8 pb-28 md:px-10 md:pt-10 md:pb-12">
+        <main className="relative flex-1 px-5 pt-8 pb-28 md:px-10 md:pt-10 md:pb-12">
+          {/* desktop: top-right of the content; mobile has it in the top bar */}
+          <NotificationBell hrefFor={hrefFor} className="absolute top-9 right-10 hidden md:flex" />
           <div className="max-w-[1280px]">{content}</div>
         </main>
       </div>

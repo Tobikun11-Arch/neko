@@ -7,6 +7,7 @@ import {animalRepository} from '../repositories/animal.repository';
 import {userRepository} from '../repositories/user.repository';
 import {xenditService, XenditInvoiceCallback} from './xendit.service';
 import {auditService} from './audit.service';
+import {notificationService} from './notification.service';
 import {storageService} from './storage.service';
 import {emailService} from './email.service';
 import {noticeEmailTemplate} from '../templates/noticeEmail';
@@ -112,6 +113,7 @@ async function closeAndThankIfGoalReached(campaignId: mongoose.Types.ObjectId) {
   const campaign = await campaignRepository.closeIfGoalReached(campaignId);
   if (!campaign) return;
   logger.info({campaignId: String(campaignId), raised: campaign.raised}, 'Fundraiser reached its goal and closed');
+  await notificationService.toShelter(['donations'], {title: `${campaign.title} is fully funded and closed`, tab: 'donations', targetId: String(campaignId)});
 
   const donors = await donationRepository.paidDonorsOf(campaignId);
   const results = await Promise.allSettled(
@@ -246,6 +248,22 @@ export const donationService = {
       // null means it was already counted (Xendit retries, or sends PAID then SETTLED)
       if (settled) {
         await campaignRepository.addPaid(settled.campaignId, settled.amount);
+        const amount = `₱${settled.amount.toLocaleString('en-PH')}`;
+        const title = (await campaignRepository.findById(String(settled.campaignId)))?.title ?? 'a fundraiser';
+        await notificationService.toShelter(['donations'], {
+          title: `New donation: ${amount}`,
+          body: `${settled.anonymous || !settled.donorName ? 'Anonymous' : settled.donorName} gave to ${title}`,
+          tab: 'donations',
+          targetId: String(settled.campaignId)
+        });
+        if (settled.userId) {
+          await notificationService.toGuardian(String(settled.userId), {
+            title: `Thank you! Your ${amount} donation went through`,
+            body: title,
+            tab: 'donations',
+            targetId: donationId
+          });
+        }
         await closeAndThankIfGoalReached(settled.campaignId);
       }
       return;
